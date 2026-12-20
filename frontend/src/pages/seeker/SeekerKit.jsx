@@ -8,7 +8,8 @@ import { CircleAlert, CircleCheck, X } from "lucide-react";
    automatically picks up the seeker colors inside .sk. */
 
 export const reduced = () =>
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function useReveal(ref, ready, selector = ".sk-reveal") {
   useLayoutEffect(() => {
@@ -59,7 +60,10 @@ export function Banner({ kind = "err", children, onClose }) {
   if (!children) return null;
   const Icon = kind === "ok" ? CircleCheck : CircleAlert;
   return (
-    <div className={`sk-banner ${kind}`} role={kind === "ok" ? "status" : "alert"}>
+    <div
+      className={`sk-banner ${kind}`}
+      role={kind === "ok" ? "status" : "alert"}
+    >
       <Icon size={17} />
       <span>{children}</span>
       {onClose && (
@@ -87,11 +91,20 @@ export function SkeletonCards({ n = 3 }) {
     <div className="sk-list">
       {Array.from({ length: n }).map((_, i) => (
         <div className="sk-card sk-skelcard" key={i}>
-          <div className="sk-skel" style={{ width: 46, height: 46, borderRadius: 15 }} />
+          <div
+            className="sk-skel"
+            style={{ width: 46, height: 46, borderRadius: 15 }}
+          />
           <div style={{ flex: 1 }}>
             <div className="sk-skel" style={{ width: "38%", height: 16 }} />
-            <div className="sk-skel" style={{ width: "62%", height: 12, marginTop: 10 }} />
-            <div className="sk-skel" style={{ width: "90%", height: 12, marginTop: 14 }} />
+            <div
+              className="sk-skel"
+              style={{ width: "62%", height: 12, marginTop: 10 }}
+            />
+            <div
+              className="sk-skel"
+              style={{ width: "90%", height: 12, marginTop: 14 }}
+            />
           </div>
         </div>
       ))}
@@ -101,7 +114,8 @@ export function SkeletonCards({ n = 3 }) {
 
 export function Chips({ items, tone = "teal", empty }) {
   const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  if (!list.length) return empty ? <span className="sk-none">{empty}</span> : null;
+  if (!list.length)
+    return empty ? <span className="sk-none">{empty}</span> : null;
   return (
     <span className="sk-chips">
       {list.map((s, i) => (
@@ -124,7 +138,7 @@ export const initials = (s = "") =>
 const SK_CSS = `
 .sk{
   --teal:#0d9488; --sky:#0ea5e9; --coral:#f97316; --mint:#10b981; --gold:#f59e0b;
-  --violet:#0d9488; --pink:#0ea5e9;           /* re-point shared Button colors */
+  --brand:#0d9488; --violet:#0d9488; --pink:#0ea5e9;           /* re-point shared Button colors */
   --ink:#0f2a33; --muted:#58737d; --line:rgba(13,148,136,.17); --soft:#effaf8;
   display:flex; flex-direction:column; gap:18px; color:var(--ink);
 }
