@@ -30,7 +30,7 @@ export default function Applicants({ jobId }) {
             </div>
             <div className="row">
               <strong>{a.score}%</strong> <StatusBadge status={a.status} />
-              <select value={a.status} onChange={(e) => setStatus(a.id, e.target.value)}>
+              <select className="liquid-glass" value={a.status} onChange={(e) => setStatus(a.id, e.target.value)}>
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </div>

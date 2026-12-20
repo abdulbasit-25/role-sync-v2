@@ -36,8 +36,8 @@ export default function Jobs() {
     <div className="stack">
       <h2>Open jobs</h2>
       <form className="row" onSubmit={(e) => { e.preventDefault(); load(); }}>
-        <input placeholder="Search title or company" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button type="submit">Search</button>
+        <input className="liquid-glass" placeholder="Search title or company" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="liquid-glass liquid-primary" type="submit">Search</button>
       </form>
       <Alert>{err}</Alert><Alert kind="ok">{msg}</Alert>
       {!loading && !err && !jobs.length && (
@@ -51,8 +51,8 @@ export default function Jobs() {
           <div className="row between">
             <div><h3>{j.title}</h3><div className="muted">{j.company} · {j.location} · {j.work_mode} · {j.employment_type}</div></div>
             <div className="row">
-              <button className="ghost" onClick={() => check(j.id)}>Check my match</button>
-              <button disabled={j.applied} onClick={() => apply(j.id)}>{j.applied ? "Applied" : "Apply"}</button>
+              <button className="ghost liquid-glass" onClick={() => check(j.id)}>Check my match</button>
+              <button className="liquid-glass liquid-primary" disabled={j.applied} onClick={() => apply(j.id)}>{j.applied ? "Applied" : "Apply"}</button>
             </div>
           </div>
           <p>{j.description}</p>

@@ -34,6 +34,55 @@ input:focus, select:focus, textarea:focus { outline:2px solid #c7c3ff; border-co
 button, .btn { font:inherit; font-weight:600; background:var(--brand); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; text-decoration:none; display:inline-block; }
 button:disabled { opacity:.5; cursor:not-allowed; }
 button.ghost { background:#eef0ff; color:var(--brand); } button.danger { background:#fee2e2; color:var(--red); }
+.liquid-glass {
+  border: 1px solid rgba(255,255,255,.82);
+  background: rgba(255,255,255,.68);
+  color: var(--ink);
+  box-shadow: inset 0 1px rgba(255,255,255,.88), 0 4px 12px rgba(15,23,42,.07);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+button.liquid-glass, a.liquid-glass { border-radius: 10px; }
+button.liquid-glass:hover:not(:disabled), a.liquid-glass:hover {
+  background: rgba(255,255,255,.9);
+  border-color: rgba(255,255,255,.96);
+  box-shadow: inset 0 1px rgba(255,255,255,.95), 0 6px 16px rgba(15,23,42,.1);
+  transform: translateY(-1px);
+}
+button.liquid-glass:active:not(:disabled), a.liquid-glass:active { transform: translateY(0); }
+button.liquid-glass.liquid-primary, a.liquid-glass.liquid-primary {
+  background: color-mix(in srgb, var(--brand) 88%, transparent);
+  border-color: rgba(255,255,255,.45);
+  color: #fff;
+}
+button.liquid-glass.liquid-primary:hover:not(:disabled), a.liquid-glass.liquid-primary:hover {
+  background: var(--brand);
+}
+button.liquid-glass.ghost {
+  background: rgba(255,255,255,.62);
+  color: var(--brand);
+}
+button.liquid-glass.danger {
+  background: rgba(254,226,226,.76);
+  border-color: rgba(248,113,113,.42);
+  color: var(--red);
+}
+button.liquid-glass.danger:hover:not(:disabled) {
+  background: rgba(254,202,202,.9);
+  border-color: rgba(220,38,38,.48);
+}
+input.liquid-glass, select.liquid-glass {
+  border-color: rgba(148,163,184,.34);
+  background: rgba(255,255,255,.72);
+  box-shadow: inset 0 1px rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+}
+.liquid-glass:focus-visible {
+  outline: 3px solid rgba(37,99,235,.32);
+  outline-offset: 2px;
+}
 .auth { min-height:100vh; display:grid; place-items:center; padding:16px; } .auth .card { width:100%; max-width:400px; }
 .muted { color:var(--muted); font-size:.9rem; } .center { text-align:center; margin-top:40px; }
 .alert { padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:.92rem; }

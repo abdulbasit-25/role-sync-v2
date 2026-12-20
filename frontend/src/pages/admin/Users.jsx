@@ -20,7 +20,7 @@ export default function Users() {
     <div className="stack">
       <div className="row between">
         <h2>Users</h2>
-        <select value={role} onChange={(e) => setRole(e.target.value)}>
+        <select className="liquid-glass" value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="">All roles</option><option value="job_seeker">Job seekers</option>
           <option value="recruiter">Recruiters</option><option value="admin">Admins</option>
         </select>
@@ -34,7 +34,7 @@ export default function Users() {
               <td>{u.name}</td><td>{u.email}</td><td>{u.role.replace("_", " ")}</td>
               <td><StatusBadge status={u.status} /></td>
               <td>{u.role === "admin" ? <span className="muted">—</span> : (
-                <select value={u.status} onChange={(e) => setStatus(u.id, e.target.value)}>
+                <select className="liquid-glass" value={u.status} onChange={(e) => setStatus(u.id, e.target.value)}>
                   <option>active</option><option>suspended</option><option>banned</option>
                 </select>)}
               </td>

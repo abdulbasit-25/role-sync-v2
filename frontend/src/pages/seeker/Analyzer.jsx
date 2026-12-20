@@ -30,8 +30,8 @@ export default function Analyzer() {
         <label>Target role (optional)<input value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Receptionist" /></label>
         <label>Job description (paste to compare)<textarea rows={8} value={jd} onChange={(e) => setJd(e.target.value)} /></label>
         <div className="row">
-          <button onClick={runMatch} disabled={!!busy || jd.trim().length < 20}>{busy === "match" ? "Scoring…" : "Local model match"}</button>
-          <button className="ghost" onClick={runAi} disabled={!!busy}>{busy === "ai" ? "Thinking…" : "Groq improvement roadmap"}</button>
+          <button className="liquid-glass liquid-primary" onClick={runMatch} disabled={!!busy || jd.trim().length < 20}>{busy === "match" ? "Scoring…" : "Local model match"}</button>
+          <button className="ghost liquid-glass" onClick={runAi} disabled={!!busy}>{busy === "ai" ? "Thinking…" : "Groq improvement roadmap"}</button>
         </div>
       </div>
       <Alert>{err}</Alert>
