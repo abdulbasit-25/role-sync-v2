@@ -68,8 +68,32 @@ def discover(q: str, location: str = "", page: int = 1, user=Depends(require_rol
                        json={"keywords": q, "location": location, "page": str(page)}, timeout=30)
     except httpx.HTTPError as e:
         raise HTTPException(status_code=502, detail=f"Could not reach Jooble: {e}")
+    if r.status_code == 401:
+        raise HTTPException(
+            status_code=502,
+            detail="Jooble rejected the configured API key. Set JOOBLE_API_KEY to an active Jooble API key.",
+        )
+    if r.status_code == 403:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "Jooble denied this request (HTTP 403). Check that the configured key is enabled for API access "
+                "and ask Jooble support whether requests from this server are allowed."
+            ),
+        )
     if r.status_code != 200:
-        raise HTTPException(status_code=502, detail=f"Jooble error {r.status_code}: {r.text[:200]}")
+        detail = f"Jooble returned HTTP {r.status_code}"
+        try:
+            error = r.json()
+        except ValueError:
+            error = None
+        if isinstance(error, dict):
+            message = error.get("message")
+            if not message and isinstance(error.get("error"), dict):
+                message = error["error"].get("message")
+            if isinstance(message, str) and message:
+                detail += f": {message[:200]}"
+        raise HTTPException(status_code=502, detail=detail)
     try:
         data = r.json()
     except ValueError:
