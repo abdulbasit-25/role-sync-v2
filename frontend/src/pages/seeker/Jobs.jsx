@@ -1,0 +1,51 @@
+import { useEffect, useState } from "react";
+import { api } from "../../api.js";
+import { Alert, MatchResult, Skills } from "../../components/ui.jsx";
+
+export default function Jobs() {
+  const [q, setQ] = useState("");
+  const [jobs, setJobs] = useState([]);
+  const [results, setResults] = useState({});
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+
+  const load = () => api(`/jobs?q=${encodeURIComponent(q)}`).then(setJobs).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+
+  const check = async (id) => {
+    setErr("");
+    try { const r = await api("/analyze/match", { method: "POST", body: { job_id: id } }); setResults((s) => ({ ...s, [id]: r })); }
+    catch (e) { setErr(e.message); }
+  };
+  const apply = async (id) => {
+    setErr(""); setMsg("");
+    try { await api(`/jobs/${id}/apply`, { method: "POST", body: { cover_note: "" } }); setMsg("Application sent"); load(); }
+    catch (e) { setErr(e.message); }
+  };
+
+  return (
+    <div className="stack">
+      <h2>Open jobs</h2>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); load(); }}>
+        <input placeholder="Search title or company" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button type="submit">Search</button>
+      </form>
+      <Alert>{err}</Alert><Alert kind="ok">{msg}</Alert>
+      {!jobs.length && <p className="muted">No open jobs found.</p>}
+      {jobs.map((j) => (
+        <div className="card" key={j.id}>
+          <div className="row between">
+            <div><h3>{j.title}</h3><div className="muted">{j.company} · {j.location} · {j.work_mode} · {j.employment_type}</div></div>
+            <div className="row">
+              <button className="ghost" onClick={() => check(j.id)}>Check my match</button>
+              <button disabled={j.applied} onClick={() => apply(j.id)}>{j.applied ? "Applied" : "Apply"}</button>
+            </div>
+          </div>
+          <p>{j.description}</p>
+          <p><b>Skills:</b> <Skills items={j.skills} /></p>
+          <MatchResult r={results[j.id]} />
+        </div>
+      ))}
+    </div>
+  );
+}

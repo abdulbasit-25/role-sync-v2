@@ -1,0 +1,23 @@
+.home { min-height: 100vh; background: #fff; }
+.home-nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 32px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(255,255,255,.95); z-index: 5; }
+.home-nav-actions { display: flex; gap: 10px; }
+.btn.outline { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
+.btn.big { padding: 12px 26px; font-size: 1.05rem; border-radius: 10px; }
+.hero { text-align: center; max-width: 780px; margin: 0 auto; padding: 72px 20px 56px; }
+.pill { display: inline-block; background: #eef0ff; color: var(--brand); font-weight: 600; font-size: .85rem; padding: 4px 14px; border-radius: 999px; }
+.hero h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.1; margin: 18px 0 14px; }
+.hero > p { font-size: 1.15rem; color: var(--muted); max-width: 600px; margin: 0 auto; }
+.hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+.preview { max-width: 460px; margin: 44px auto 0; text-align: left; box-shadow: 0 12px 40px rgba(79,70,229,.12); }
+.preview .bar { margin: 12px 0; }
+.preview-score { font-size: 1.8rem; font-weight: 800; color: var(--green); text-align: right; line-height: 1; }
+.preview-score small { display: block; font-size: .75rem; font-weight: 600; margin-top: 4px; }
+.home-section { max-width: 1000px; margin: 0 auto; padding: 56px 20px; text-align: center; }
+.home-section.alt { max-width: none; background: var(--bg); }
+.home-section.alt > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 24px; text-align: left; }
+.feature-grid.three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.step { padding: 8px; }
+.step-num { font-weight: 800; font-size: 1.4rem; color: var(--brand); }
+.home-footer { text-align: center; padding: 28px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); }
+@media (max-width: 600px) { .home-nav { padding: 12px 16px; } }
