@@ -721,9 +721,11 @@ export default function Home() {
           <span aria-hidden="true">
             <Letters text="See where" />
             <br />
-            <Letters text="your skills" />{" "}
-            <span className="rs-grad">
-              <Letters text="fit" />
+            <span className="rs-headline-line">
+              <Letters text="your skills" />{" "}
+              <span className="rs-grad">
+                <Letters text="fit" />
+              </span>
             </span>
           </span>
         </h1>

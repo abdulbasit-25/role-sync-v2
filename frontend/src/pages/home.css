@@ -58,10 +58,8 @@
   font-family: inherit;
 }
 .rs-grad {
-  background: var(--spectrum);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--lime);
+  -webkit-text-fill-color: var(--lime);
 }
 
 /* ----- background layers ----- */
@@ -255,6 +253,9 @@
   .rs-links {
     display: none;
   }
+  .rs-h1 {
+    font-size: clamp(2.5rem, 12vw, 5rem);
+  }
 }
 
 /* ----- hero ----- */
@@ -267,6 +268,10 @@
   line-height: 0.98;
   letter-spacing: -0.045em;
   font-weight: 700;
+}
+.rs-headline-line {
+  display: block;
+  white-space: nowrap;
 }
 .rs-word {
   display: inline-block;
