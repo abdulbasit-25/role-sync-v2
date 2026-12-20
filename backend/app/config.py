@@ -14,7 +14,7 @@ class Settings:
     frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
     cookie_secure = os.getenv("COOKIE_SECURE", "false").lower() == "true"
     groq_api_key = os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API_KEy", "")
-    groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 
 settings = Settings()

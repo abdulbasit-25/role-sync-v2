@@ -69,9 +69,16 @@ def discover(q: str, location: str = "", page: int = 1, user=Depends(require_rol
     except httpx.HTTPError as e:
         raise HTTPException(status_code=502, detail=f"Could not reach Jooble: {e}")
     if r.status_code != 200:
-        raise HTTPException(status_code=502, detail=f"Jooble error {r.status_code}")
+        raise HTTPException(status_code=502, detail=f"Jooble error {r.status_code}: {r.text[:200]}")
+    try:
+        data = r.json()
+    except ValueError:
+        raise HTTPException(status_code=502, detail="Jooble returned an invalid response")
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    if not isinstance(jobs, list):
+        raise HTTPException(status_code=502, detail="Jooble response did not contain a jobs list")
     out = []
-    for j in r.json().get("jobs", []):
+    for j in jobs:
         out.append({
             "id": str(j.get("id", "")), "title": re.sub(r"<[^>]+>", "", j.get("title", "")),
             "company": j.get("company", ""), "location": j.get("location", ""),

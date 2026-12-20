@@ -9,10 +9,14 @@ export default function Discover() {
   const [results, setResults] = useState({});
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   const search = async (e) => {
-    e.preventDefault(); setErr(""); setBusy(true); setResults({});
-    try { setJobs(await api(`/jobs/discover?q=${encodeURIComponent(q)}&location=${encodeURIComponent(loc)}`)); }
+    e.preventDefault(); setErr(""); setBusy(true); setJobs([]); setResults({}); setSearched(false);
+    try {
+      setJobs(await api(`/jobs/discover?q=${encodeURIComponent(q)}&location=${encodeURIComponent(loc)}`));
+      setSearched(true);
+    }
     catch (e2) { setErr(e2.message); }
     setBusy(false);
   };
@@ -33,6 +37,7 @@ export default function Discover() {
         <button type="submit" disabled={busy}>{busy ? "Searching…" : "Search"}</button>
       </form>
       <Alert>{err}</Alert>
+      {searched && jobs.length === 0 && <p className="muted">No Jooble jobs found. Try different keywords or a broader location.</p>}
       {jobs.map((j) => (
         <div className="card" key={j.id + j.link}>
           <div className="row between">
