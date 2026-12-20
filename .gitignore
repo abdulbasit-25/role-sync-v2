@@ -22,6 +22,7 @@ dist/
 dist-ssr/
 coverage/
 .cache/
+DEMO_TEST_ACCOUNTS.md
 
 # Editors and OS files
 .vscode/
