@@ -232,10 +232,32 @@ export default function Scene3D() {
     };
 
     const defs = [
-      { geo: new THREE.IcosahedronGeometry(3, 1), color: 0x3de8ff, at: [10, 1, -4], spin: [0.12, 0.22], rings: true },
-      { geo: new THREE.TorusKnotGeometry(2, 0.55, 140, 14), color: 0xff4f9a, at: [-10, -1, -26], spin: [0.18, 0.28] },
-      { geo: new THREE.OctahedronGeometry(3.4, 0), color: 0x8a63ff, at: [10, 2, -48], spin: [0.1, 0.3], rings: true },
-      { geo: new THREE.IcosahedronGeometry(3, 0), color: 0xc8ff3d, at: [-10, 0, -70], spin: [0.2, 0.16] },
+      {
+        geo: new THREE.IcosahedronGeometry(3, 1),
+        color: 0x3de8ff,
+        at: [10, 1, -4],
+        spin: [0.12, 0.22],
+        rings: true,
+      },
+      {
+        geo: new THREE.TorusKnotGeometry(2, 0.55, 140, 14),
+        color: 0xff4f9a,
+        at: [-10, -1, -26],
+        spin: [0.18, 0.28],
+      },
+      {
+        geo: new THREE.OctahedronGeometry(3.4, 0),
+        color: 0x8a63ff,
+        at: [10, 2, -48],
+        spin: [0.1, 0.3],
+        rings: true,
+      },
+      {
+        geo: new THREE.IcosahedronGeometry(3, 0),
+        color: 0xc8ff3d,
+        at: [-10, 0, -70],
+        spin: [0.2, 0.16],
+      },
     ];
     const holos = defs.map((d, i) => {
       const group = new THREE.Group();
@@ -258,6 +280,13 @@ export default function Scene3D() {
     const lookA = createAnimatable(look, { x: 900, y: 900, ease: "out(3)" });
     const sc = { p: 0 };
     const scA = createAnimatable(sc, { p: 1400, ease: "out(3)" });
+    /* scroll speed gives the camera a gentle "warp" (wider field of view) */
+    const vel = { v: 0 };
+    const velA = createAnimatable(vel, { v: 500, ease: "out(3)" });
+    let lastY = scrollY;
+    let calm = 0;
+    /* touch screens have no pointer to follow, so the camera sways on its own */
+    const touch = matchMedia("(pointer: coarse)").matches;
 
     const onPointer = (e) => {
       lookA.x((e.clientX / innerWidth - 0.5) * 3.2);
@@ -266,6 +295,11 @@ export default function Scene3D() {
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - innerHeight;
       scA.p(max > 0 ? Math.min(Math.max(scrollY / max, 0), 1) : 0);
+      const dy = Math.abs(scrollY - lastY);
+      lastY = scrollY;
+      velA.v(Math.min(dy / 60, 1));
+      clearTimeout(calm);
+      calm = setTimeout(() => velA.v(0), 140);
     };
 
     /* --- sizing --- */
@@ -285,9 +319,16 @@ export default function Scene3D() {
       const f = U.uFade.value;
       for (const m of fadeMats) m.opacity = m.userData.base * f;
 
-      camera.position.set(look.x, look.y + 1.2, 14 - sc.p * 70);
-      camera.lookAt(look.x * 0.4, look.y * 0.4 - 0.5, camera.position.z - 30);
-      camera.rotateZ(look.x * 0.012);
+      const lx = look.x + (touch ? Math.sin(t * 0.25) * 1.6 : 0);
+      const ly = look.y + (touch ? Math.cos(t * 0.19) * 0.9 : 0);
+      camera.position.set(lx, ly + 1.2, 14 - sc.p * 70);
+      camera.lookAt(lx * 0.4, ly * 0.4 - 0.5, camera.position.z - 30);
+      camera.rotateZ(lx * 0.012);
+      const fov = 60 + vel.v * 9;
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
 
       for (const h of holos) {
         h.body.rotation.x = t * h.d.spin[0];
@@ -302,14 +343,55 @@ export default function Scene3D() {
 
     let raf = 0;
     const clock = new THREE.Clock();
-    const loop = () => {
+
+    /* adaptive quality: if frames run slow, lower the pixel ratio, then thin the dust */
+    let last = performance.now();
+    let slow = 0;
+    let level = 0;
+    const govern = (now) => {
+      const dt = now - last;
+      last = now;
+      if (dt > 250) return; // a tab switch or pause, not real load
+      slow = slow * 0.95 + dt * 0.05; // moving average of frame time
+      if (slow > 24 && level < 2 && clock.elapsedTime > 2.5) {
+        level += 1;
+        slow = 16;
+        if (level === 1) {
+          renderer.setPixelRatio(1);
+          dustUniforms.uPixel.value = 1;
+          renderer.setSize(innerWidth, innerHeight, false);
+        } else {
+          dustGeo.setDrawRange(0, Math.floor(COUNT * 0.5));
+        }
+      }
+    };
+    const loop = (now) => {
       raf = requestAnimationFrame(loop);
       if (document.hidden) return;
+      govern(now ?? performance.now());
       draw(clock.getElapsedTime());
     };
 
     resize();
-    addEventListener("resize", resize);
+    /* debounced: mobile address bars fire resize while scrolling */
+    let rz = 0;
+    const onResize = () => {
+      clearTimeout(rz);
+      rz = setTimeout(resize, 120);
+    };
+    addEventListener("resize", onResize);
+
+    /* if the GPU resets, stop drawing and pick the loop back up when it returns */
+    const onLost = (e) => {
+      e.preventDefault();
+      cancelAnimationFrame(raf);
+    };
+    const onRestored = () => {
+      if (reduce) draw(0);
+      else loop();
+    };
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
 
     let intro;
     if (reduce) {
@@ -329,12 +411,17 @@ export default function Scene3D() {
 
     return () => {
       cancelAnimationFrame(raf);
-      removeEventListener("resize", resize);
+      clearTimeout(rz);
+      clearTimeout(calm);
+      removeEventListener("resize", onResize);
       removeEventListener("pointermove", onPointer);
       removeEventListener("scroll", onScroll);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       intro?.pause();
       lookA.revert();
       scA.revert();
+      velA.revert();
       scene.traverse((o) => {
         o.geometry?.dispose?.();
         const mats = Array.isArray(o.material) ? o.material : [o.material];

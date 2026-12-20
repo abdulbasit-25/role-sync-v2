@@ -1221,3 +1221,103 @@
     animation: none;
   }
 }
+
+/* ===== polish: accessibility, mobile cost, playground tools ===== */
+.rs {
+  color-scheme: dark;
+}
+/* the custom cursor stays hidden until the first pointer move */
+.rs-cursor {
+  opacity: 0;
+  transition:
+    width 0.25s,
+    height 0.25s,
+    margin 0.25s,
+    background 0.25s,
+    opacity 0.3s;
+}
+.rs-cursor.live {
+  opacity: 1;
+}
+/* anchor jumps land below any sticky header */
+.rs-sec {
+  scroll-margin-top: 88px;
+}
+.rs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.rs-job:focus-visible,
+.rs-tab:focus-visible,
+.rs-skill:focus-visible,
+.rs-mini:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+/* playground tools */
+.rs-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.rs-mini {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.25s,
+    background 0.25s,
+    opacity 0.25s;
+}
+.rs-mini:hover:not(:disabled) {
+  border-color: var(--lime);
+  background: rgba(200, 255, 61, 0.08);
+}
+.rs-mini:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rs-count {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* comfortable tap targets on touch screens */
+@media (pointer: coarse) {
+  .rs-skill,
+  .rs-job,
+  .rs-tab,
+  .rs-mini {
+    min-height: 44px;
+  }
+}
+
+/* blur over a live WebGL canvas is costly on phones: use a solid panel instead */
+@media (max-width: 760px) {
+  .rs-lab,
+  .rs-tile,
+  .rs-tabs,
+  .rs-hcard,
+  .rs-dchip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .rs-lab,
+  .rs-tile,
+  .rs-tabs {
+    background: rgba(20, 14, 48, 0.62);
+  }
+}

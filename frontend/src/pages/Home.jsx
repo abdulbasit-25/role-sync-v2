@@ -138,7 +138,30 @@ const MARQUEE = [
 const BURST = ["#8a63ff", "#ff4f9a", "#ffb84d", "#c8ff3d", "#3de8ff"];
 
 /* ---------- small helpers ---------- */
+const reduced = () =>
+  typeof matchMedia !== "undefined" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* arrow-key navigation for a tab list (roving tabindex) */
+function tabKeys(keys, current, select) {
+  return (e) => {
+    const i = keys.indexOf(current);
+    let n = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown")
+      n = (i + 1) % keys.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+      n = (i - 1 + keys.length) % keys.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = keys.length - 1;
+    if (n < 0) return;
+    e.preventDefault();
+    select(keys[n]);
+    e.currentTarget.querySelectorAll('[role="tab"]')[n]?.focus();
+  };
+}
+
 function bounce(el) {
+  if (reduced()) return;
   animate(el, {
     y: [
       { to: -26, duration: 160, ease: "outQuad" },
@@ -177,16 +200,17 @@ function Gauge({ value, size = 180, stroke = 14, gid, delay = 0 }) {
 
   useEffect(() => {
     const o = { v: prev.current };
+    const instant = reduced();
     const a = animate(arc.current, {
       strokeDashoffset: C * (1 - value / 100),
-      duration: 1100,
-      delay,
+      duration: instant ? 1 : 1100,
+      delay: instant ? 0 : delay,
       ease: "outExpo",
     });
     const b = animate(o, {
       v: value,
-      duration: 1100,
-      delay,
+      duration: instant ? 1 : 1100,
+      delay: instant ? 0 : delay,
       ease: "outExpo",
       onUpdate: () => {
         if (num.current) num.current.textContent = Math.round(o.v);
@@ -321,7 +345,7 @@ export default function Home() {
 
   const burst = (x, y) => {
     const layer = confetti.current;
-    if (!layer) return;
+    if (!layer || reduced()) return;
     const els = [];
     for (let i = 0; i < 30; i++) {
       const s = document.createElement("i");
@@ -344,19 +368,34 @@ export default function Home() {
   };
 
   const go = (e) => {
-    burst(e.clientX, e.clientY);
-    setTimeout(() => navigate(ctaTo), 520);
+    let x = e?.clientX;
+    let y = e?.clientY;
+    if (!x && !y) {
+      /* keyboard activation has no pointer position: burst from the button */
+      const r = e?.currentTarget?.getBoundingClientRect?.();
+      if (r) {
+        x = r.left + r.width / 2;
+        y = r.top + r.height / 2;
+      }
+    }
+    if (x || y) burst(x, y);
+    setTimeout(() => navigate(ctaTo), reduced() ? 0 : 520);
   };
 
   const toggleSkill = (s, e) => {
     setHave((h) => (h.includes(s) ? h.filter((x) => x !== s) : [...h, s]));
-    animate(e.currentTarget, {
+    if (!reduced())
+      animate(e.currentTarget, {
       scale: [
         { to: 1.22, duration: 120 },
         { to: 1, duration: 500, ease: "outElastic(1, .5)" },
       ],
     });
   };
+
+  const addNeeded = () => setHave((h) => [...new Set([...h, ...need])]);
+  const resetSkills = () => setHave(["React", "CSS", "Git"]);
+  const clearSkills = () => setHave([]);
 
   /* 100 percent match gets a small celebration */
   const wasFull = useRef(false);
@@ -377,7 +416,7 @@ export default function Home() {
     const els = root.current?.querySelectorAll(
       ".rs-result li, .rs-result .rs-tag",
     );
-    if (els && els.length)
+    if (els && els.length && !reduced())
       animate(els, {
         opacity: [0, 1],
         x: [-14, 0],
@@ -391,25 +430,39 @@ export default function Home() {
   useEffect(() => {
     const bar = root.current?.querySelector(".rs-ind");
     const btn = root.current?.querySelector(".rs-tab[aria-selected='true']");
-    if (!bar || !btn) return;
-    if (firstTab.current) {
+    if (!bar || !btn) return undefined;
+    const place = () =>
       utils.set(bar, { x: btn.offsetLeft, width: btn.offsetWidth });
+    if (firstTab.current || reduced()) {
+      place();
       firstTab.current = false;
-      return;
+    } else {
+      animate(bar, {
+        x: btn.offsetLeft,
+        width: btn.offsetWidth,
+        duration: 600,
+        ease: "outExpo",
+      });
+      animate(".rs-panel-in", {
+        opacity: [0, 1],
+        y: [24, 0],
+        delay: stagger(70),
+        duration: 700,
+        ease: "outExpo",
+      });
     }
-    animate(bar, {
-      x: btn.offsetLeft,
-      width: btn.offsetWidth,
-      duration: 600,
-      ease: "outExpo",
+    /* keep the pill aligned after the web font loads or the window resizes */
+    let skip = true; /* the first callback fires on observe; don't cancel the slide */
+    const ro = new ResizeObserver(() => {
+      if (skip) {
+        skip = false;
+        return;
+      }
+      place();
     });
-    animate(".rs-panel-in", {
-      opacity: [0, 1],
-      y: [24, 0],
-      delay: stagger(70),
-      duration: 700,
-      ease: "outExpo",
-    });
+    ro.observe(btn.parentElement);
+    document.fonts?.ready.then(place);
+    return () => ro.disconnect();
   }, [tab]);
 
   /* everything else: one scope, one cleanup */
@@ -566,6 +619,7 @@ export default function Home() {
         });
         const ring = el.querySelector(".rs-cursor");
         on(window, "pointermove", (e) => {
+          ring.classList.add("live");
           cur.x(e.clientX);
           cur.y(e.clientY);
           el.style.setProperty("--mx", e.clientX + "px");
@@ -610,7 +664,9 @@ export default function Home() {
 
   const jump = (id) => (e) => {
     e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth" });
   };
 
   const R = ROLES[tab];
@@ -749,13 +805,20 @@ export default function Home() {
           </p>
         </div>
 
-        <div className="rs-jobs" role="tablist" aria-label="Role">
+        <div
+          className="rs-jobs"
+          role="tablist"
+          aria-label="Role"
+          onKeyDown={tabKeys(Object.keys(JOBS), job, setJob)}
+        >
           {Object.keys(JOBS).map((k) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={job === k}
+              aria-controls="rs-lab"
+              tabIndex={job === k ? 0 : -1}
               className="rs-job"
               onClick={() => setJob(k)}
             >
@@ -764,7 +827,7 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="rs-lab">
+        <div className="rs-lab" id="rs-lab" role="tabpanel">
           <div className="rs-lab-left">
             <h3>Skills on your résumé</h3>
             <div className="rs-pool">
@@ -784,6 +847,25 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            <div className="rs-tools">
+              <button type="button" className="rs-mini" onClick={addNeeded}>
+                Add all needed
+              </button>
+              <button type="button" className="rs-mini" onClick={resetSkills}>
+                Reset
+              </button>
+              <button
+                type="button"
+                className="rs-mini"
+                onClick={clearSkills}
+                disabled={!have.length}
+              >
+                Clear
+              </button>
+              <span className="rs-count">
+                {matched.length} of {need.length} required skills
+              </span>
+            </div>
             <p className="rs-legend">
               <b className="k lime" /> matched <b className="k dash" /> still
               missing <b className="k vio" /> you have it, this role does not
@@ -796,7 +878,10 @@ export default function Home() {
               <Gauge value={score} size={200} stroke={16} gid="g-lab" />
             </div>
             <div className="rs-result">
-              <div className="rs-verdict">{verdict}</div>
+              <div className="rs-verdict" role="status" aria-live="polite">
+                {verdict}
+                <span className="rs-sr">, {score} percent match</span>
+              </div>
               <h3>Matched</h3>
               <div className="rs-tags">
                 {matched.length ? (
@@ -880,7 +965,12 @@ export default function Home() {
         <div className="rs-sec-head">
           <h2>Built for everyone hiring and applying</h2>
         </div>
-        <div className="rs-tabs" role="tablist">
+        <div
+          className="rs-tabs"
+          role="tablist"
+          aria-label="Audience"
+          onKeyDown={tabKeys(Object.keys(ROLES), tab, setTab)}
+        >
           <i className="rs-ind" />
           {Object.keys(ROLES).map((k) => (
             <button
@@ -888,6 +978,8 @@ export default function Home() {
               type="button"
               role="tab"
               aria-selected={tab === k}
+              aria-controls="rs-panel"
+              tabIndex={tab === k ? 0 : -1}
               className="rs-tab"
               onClick={() => setTab(k)}
             >
@@ -895,7 +987,7 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <div className="rs-panel">
+        <div className="rs-panel" id="rs-panel" role="tabpanel">
           <h3 className="rs-panel-in rs-grad">{tab}</h3>
           <p className="rs-panel-in rs-lead">{R.lead}</p>
           <ul className="rs-panel-in-list">

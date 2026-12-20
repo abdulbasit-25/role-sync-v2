@@ -4,7 +4,14 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100lvh; /* stays put when mobile browser bars show or hide */
   z-index: 0;
   pointer-events: none;
   display: block;
+}
+
+@media print {
+  .rs-3d {
+    display: none;
+  }
 }
