@@ -12,6 +12,7 @@ import {
   utils,
 } from "animejs";
 import { homeFor, useAuth } from "../auth.jsx";
+import Scene3D from "./Scene3D.jsx";
 import "./home.css";
 
 /* ---------- data ---------- */
@@ -620,11 +621,12 @@ export default function Home() {
         <i className="rs-blob b2" />
         <i className="rs-blob b3" />
       </div>
+      <Scene3D />
       <div className="rs-spot" aria-hidden="true" />
       <div className="rs-progress" aria-hidden="true" />
       <div className="rs-cursor" aria-hidden="true" />
       <div className="rs-confetti" ref={confetti} aria-hidden="true" />
-
+      {/* 
       <header className="rs-nav">
         <div className="rs-brand">RoleSync</div>
         <nav className="rs-links">
@@ -654,7 +656,7 @@ export default function Home() {
             </>
           )}
         </div>
-      </header>
+      </header> */}
 
       {/* HERO */}
       <section className="rs-hero">

@@ -67,11 +67,6 @@ def model_info() -> dict:
         )
         predictions = model.predict(x_test)
         tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
-        info["training_data"] = {
-            "rows": len(rows),
-            "matches": labels.count(1),
-            "non_matches": labels.count(0),
-        }
         info["evaluation"] = {
             "samples": len(y_test),
             "accuracy": float(accuracy_score(y_test, predictions)),

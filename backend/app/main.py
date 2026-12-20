@@ -27,10 +27,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print("!! MongoDB connection problem:", e)
         print("!! Check MONGODB_URI and that your IP is allowed in Atlas > Network Access.")
-    try:
-        _load()
-    except Exception as e:
-        print("!! Matching model could not be loaded:", e)
+    _load()
     yield
 
 

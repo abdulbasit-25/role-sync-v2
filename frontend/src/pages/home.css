@@ -1126,3 +1126,98 @@
     animation: none;
   }
 }
+
+/* ===== 3D / hologram additions ===== */
+/* let the 3D scene show through the panels */
+.rs-lab,
+.rs-tile,
+.rs-tabs {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.rs-aurora .rs-blob {
+  opacity: 0.32;
+}
+
+/* hero card becomes a hologram projection */
+.rs-hcard {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(61, 232, 255, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(61, 232, 255, 0.25),
+    0 0 40px -6px rgba(61, 232, 255, 0.35),
+    0 0 90px -20px rgba(138, 99, 255, 0.6),
+    0 40px 80px -30px rgba(0, 0, 0, 0.8);
+}
+/* scanlines */
+.rs-hcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(61, 232, 255, 0.07) 0 1px,
+    transparent 1px 4px
+  );
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+/* sweeping beam */
+.rs-hcard::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 90px;
+  top: -90px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(61, 232, 255, 0.22),
+    transparent
+  );
+  animation: rs-beam 4.2s linear infinite;
+  pointer-events: none;
+}
+@keyframes rs-beam {
+  to {
+    transform: translateY(560px);
+  }
+}
+/* projector glow under the card */
+.rs-persp {
+  position: relative;
+}
+.rs-persp::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -46px;
+  width: 340px;
+  height: 56px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(61, 232, 255, 0.55),
+    rgba(138, 99, 255, 0.25) 45%,
+    transparent 70%
+  );
+  filter: blur(10px);
+  animation: rs-pulse 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes rs-pulse {
+  50% {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-hcard::after,
+  .rs-persp::after {
+    animation: none;
+  }
+}
