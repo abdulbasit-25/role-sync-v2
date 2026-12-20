@@ -12,6 +12,7 @@ import {
   utils,
 } from "animejs";
 import { homeFor, useAuth } from "../auth.jsx";
+import { Button } from "../components/Buttons.jsx";
 import Scene3D from "./Scene3D.jsx";
 import "./home.css";
 
@@ -675,20 +676,18 @@ export default function Home() {
           and plan your next steps, all from one career profile.
         </p>
         <div className="rs-hero-cta rs-in">
-          <button
-            type="button"
-            className="rs-btn solid big rs-mag"
-            onClick={go}
-          >
+          <Button size="lg" onClick={go}>
             {ctaLabel}
-          </button>
-          <a
-            className="rs-btn ghost big rs-mag"
+          </Button>
+          <Button
+            as="a"
+            variant="outline"
+            size="lg"
             href="#try"
             onClick={jump("try")}
           >
             Try the match
-          </a>
+          </Button>
         </div>
 
         <div className="rs-stage rs-in">
@@ -912,9 +911,9 @@ export default function Home() {
       {/* CTA */}
       <section className="rs-sec rs-cta rs-reveal">
         <h2>Find where you fit.</h2>
-        <button type="button" className="rs-btn solid big rs-mag" onClick={go}>
+        <Button size="lg" onClick={go}>
           {ctaLabel}
-        </button>
+        </Button>
       </section>
 
       <footer className="rs-end">

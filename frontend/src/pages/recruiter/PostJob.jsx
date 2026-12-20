@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { animate } from "animejs";
 import { api } from "../../api.js";
+import { Button } from "../../components/Buttons.jsx";
 import { Alert } from "../../components/ui.jsx";
 import "./recruiter.css";
 
@@ -184,9 +185,9 @@ export default function PostJob() {
         </label>
       </div>
 
-      <button type="submit" className="rj-btn solid big" disabled={busy}>
+      <Button type="submit" size="lg" disabled={busy}>
         {busy ? "Publishing" : "Publish job"}
-      </button>
+      </Button>
     </form>
   );
 }

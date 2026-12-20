@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { animate, stagger } from "animejs";
 import { api } from "../../api.js";
+import { Button } from "../../components/Buttons.jsx";
 import Applicants from "../../components/Applicants.jsx";
 import { Alert, Skills, StatusBadge } from "../../components/ui.jsx";
 import "./recruiter.css";
@@ -116,9 +117,9 @@ export default function MyJobs() {
             total
           </p>
         </div>
-        <Link className="rj-btn solid" to="/recruiter/post">
+        <Button as={Link} to="/recruiter/post" size="sm">
           Post a job
-        </Link>
+        </Button>
       </div>
 
       <Alert>{err}</Alert>
@@ -140,20 +141,21 @@ export default function MyJobs() {
               </div>
             </div>
             <div className="rj-actions">
-              <button
-                className="rj-btn ghost"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setOpen(open === j.id ? null : j.id)}
               >
                 {open === j.id ? "Hide applicants" : "Applicants"}
-              </button>
+              </Button>
               {j.status !== "suspended" && (
-                <button className="rj-btn ghost" onClick={() => toggle(j)}>
+                <Button variant="outline" size="sm" onClick={() => toggle(j)}>
                   {j.status === "open" ? "Close" : "Reopen"}
-                </button>
+                </Button>
               )}
-              <button className="rj-btn danger" onClick={(e) => remove(j, e)}>
+              <Button variant="danger" size="sm" onClick={(e) => remove(j, e)}>
                 Delete
-              </button>
+              </Button>
             </div>
           </div>
           <p className="rj-skills">

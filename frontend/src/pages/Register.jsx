@@ -1,5 +1,6 @@
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Button } from "../components/Buttons.jsx";
 import { animate, createScope, stagger, utils } from "animejs";
 import {
   ArrowLeft,
@@ -850,9 +851,10 @@ export default function Register() {
             </div>
           </label>
 
-          <button
+          <Button
+            block
             ref={btnRef}
-            className="lg-btn lg-fa"
+            className="lg-fa"
             type="submit"
             disabled={busy}
             style={{ marginTop: 6 }}
@@ -878,12 +880,12 @@ export default function Register() {
                 </span>
               </>
             )}
-          </button>
+          </Button>
 
           <div className="lg-or lg-fa">Already registered?</div>
-          <Link to="/login" className="lg-btn2 lg-fa">
+          <Button as={Link} to="/login" variant="outline" block className="lg-fa">
             Sign in instead
-          </Link>
+          </Button>
         </form>
       </main>
     </div>

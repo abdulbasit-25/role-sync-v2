@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { animate, stagger, utils } from "animejs";
 import { useAuth } from "../auth.jsx";
+import { Button } from "./Buttons.jsx";
 
 const NAV = {
   job_seeker: [
@@ -566,10 +567,10 @@ export default function Layout() {
             </div>
           </div>
 
-          <button type="button" className="rsl-logout" onClick={handleLogout}>
+          <Button type="button" variant="outline" size="sm" block className="rsl-logout" onClick={handleLogout}>
             <Icon name="log-out" size={16} />
             Sign out
-          </button>
+          </Button>
         </div>
       </aside>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "../../components/Buttons.jsx";
 import { api } from "../../api.js";
 import { Alert, Skills } from "../../components/ui.jsx";
 
@@ -44,7 +45,7 @@ export default function Profile() {
       {p.resume_filename && <p className="muted">Current file: {p.resume_filename}</p>}
       <label>Résumé text (edit or paste)<textarea rows={10} value={p.resume_text} onChange={set("resume_text")} /></label>
       <p><b>Skills detected in résumé:</b> <Skills items={p.detected_skills} tone="blue" /></p>
-      <button type="submit">Save profile</button>
+      <Button type="submit">Save profile</Button>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate, createAnimatable, utils } from "animejs";
 
 /* ============================================================
@@ -22,7 +22,7 @@ const CSS = `
   --b-amber: var(--amber, #f59e0b);
   --b-ink: var(--ink, #1b1236);
   --b-line: var(--line, rgba(60, 30, 140, 0.14));
-  --b-grad: linear-gradient(100deg, #6d3dff 0%, #e8337f 50%, #f59e0b 100%);
+  --b-primary: var(--brand, #4f46e5);
   --b-r: 14px;
 
   position: relative;
@@ -51,7 +51,7 @@ const CSS = `
     transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .rsb *, .rsb *::before, .rsb *::after { box-sizing: border-box; }
-.rsb:focus-visible { outline: 3px solid rgba(109, 61, 255, 0.45); outline-offset: 3px; }
+.rsb:focus-visible { outline: 3px solid color-mix(in srgb, var(--b-primary) 38%, transparent); outline-offset: 3px; }
 .rsb:active:not(:disabled):not([aria-busy="true"]) { transform: scale(0.965); }
 .rsb:disabled, .rsb[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; box-shadow: none !important; }
 
@@ -82,68 +82,47 @@ const CSS = `
   pointer-events: none;
 }
 
-/* shine sweep (shared) */
-.rsb::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 0; bottom: 0; left: -70%;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
-  transform: skewX(-20deg);
-  opacity: 0;
-  pointer-events: none;
-}
-.rsb:hover:not(:disabled)::after { animation: rsb-shine 0.9s ease; }
-@keyframes rsb-shine {
-  0% { left: -70%; opacity: 1; }
-  100% { left: 130%; opacity: 1; }
-}
-
 /* ---------- primary ---------- */
 .rsb.primary {
   color: #fff;
-  background: var(--b-grad);
-  background-size: 180% 100%;
-  background-position: 0% 0;
-  box-shadow:
-    0 1px 0 rgba(255,255,255,0.4) inset,
-    0 12px 28px -10px rgba(109, 61, 255, 0.65),
-    0 4px 10px -4px rgba(232, 51, 127, 0.4);
+  border-color: rgba(255,255,255,0.58);
+  background: color-mix(in srgb, var(--b-primary) 88%, transparent);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.35) inset, 0 5px 14px rgba(15,23,42,0.12);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
 }
 .rsb.primary:hover:not(:disabled) {
-  background-position: 100% 0;
-  box-shadow:
-    0 1px 0 rgba(255,255,255,0.4) inset,
-    0 18px 38px -10px rgba(109, 61, 255, 0.75),
-    0 6px 16px -4px rgba(232, 51, 127, 0.5);
+  background: var(--b-primary);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.42) inset, 0 7px 18px rgba(15,23,42,0.14);
 }
 
-/* ---------- outline: gradient border ---------- */
+/* ---------- outline ---------- */
 .rsb.outline {
   color: var(--b-ink);
-  border-color: transparent;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    var(--b-grad) border-box;
-  box-shadow: 0 8px 20px -14px rgba(109, 61, 255, 0.6);
+  border-color: rgba(148,163,184,0.36);
+  background: rgba(255,255,255,0.68);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.88) inset, 0 4px 12px rgba(15,23,42,0.07);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
 }
 .rsb.outline:hover:not(:disabled) {
-  color: #fff;
-  background:
-    var(--b-grad) padding-box,
-    var(--b-grad) border-box;
-  box-shadow: 0 14px 30px -12px rgba(109, 61, 255, 0.6);
+  color: var(--b-primary);
+  border-color: rgba(148,163,184,0.55);
+  background: rgba(255,255,255,0.9);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.95) inset, 0 6px 16px rgba(15,23,42,0.1);
 }
 
 /* ---------- soft ---------- */
 .rsb.soft {
-  color: var(--b-violet);
-  background: rgba(109, 61, 255, 0.1);
+  color: var(--b-primary);
+  border-color: rgba(255,255,255,0.7);
+  background: color-mix(in srgb, var(--b-primary) 10%, rgba(255,255,255,0.78));
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
 }
 .rsb.soft:hover:not(:disabled) {
-  background: rgba(109, 61, 255, 0.18);
-  box-shadow: 0 10px 22px -14px rgba(109, 61, 255, 0.8);
+  background: color-mix(in srgb, var(--b-primary) 16%, rgba(255,255,255,0.82));
+  box-shadow: 0 5px 14px rgba(15,23,42,0.08);
 }
 
 /* ---------- ghost ---------- */
@@ -153,24 +132,24 @@ const CSS = `
   border-color: var(--b-line);
 }
 .rsb.ghost:hover:not(:disabled) {
-  background: rgba(109, 61, 255, 0.06);
-  border-color: rgba(109, 61, 255, 0.45);
-  color: var(--b-violet);
+  background: rgba(255,255,255,0.58);
+  border-color: rgba(148,163,184,0.42);
+  color: var(--b-primary);
 }
 
 /* ---------- dark ---------- */
 .rsb.dark {
   color: #fff;
-  background: linear-gradient(160deg, #2a1c57, #14092e);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,0.18) inset,
-    0 14px 28px -12px rgba(20, 9, 46, 0.7);
+  border-color: rgba(255,255,255,0.22);
+  background: rgba(15,23,42,0.72);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.14) inset, 0 5px 14px rgba(0,0,0,0.18);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
 }
 .rsb.dark:hover:not(:disabled) {
-  box-shadow:
-    0 1px 0 rgba(255,255,255,0.25) inset,
-    0 0 0 3px rgba(109, 61, 255, 0.25),
-    0 18px 34px -12px rgba(20, 9, 46, 0.8);
+  background: rgba(15,23,42,0.84);
+  border-color: rgba(255,255,255,0.34);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.2) inset, 0 7px 18px rgba(0,0,0,0.22);
 }
 
 /* ---------- glow: spinning conic border ---------- */
@@ -204,21 +183,26 @@ const CSS = `
 
 /* ---------- success / danger ---------- */
 .rsb.success {
-  color: #fff;
-  background: linear-gradient(135deg, #10b981, #059669);
-  box-shadow: 0 1px 0 rgba(255,255,255,0.35) inset, 0 12px 26px -12px rgba(16, 185, 129, 0.8);
+  color: #166534;
+  border-color: rgba(22,101,52,0.18);
+  background: rgba(220,252,231,0.82);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.78) inset, 0 4px 12px rgba(15,23,42,0.06);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
 }
-.rsb.success:hover:not(:disabled) { box-shadow: 0 1px 0 rgba(255,255,255,0.35) inset, 0 18px 36px -12px rgba(16, 185, 129, 0.9); }
+.rsb.success:hover:not(:disabled) { background: rgba(187,247,208,0.92); }
 .rsb.danger {
-  color: #e11d48;
-  background: rgba(225, 29, 72, 0.08);
-  border-color: rgba(225, 29, 72, 0.25);
+  color: #b91c1c;
+  background: rgba(254,226,226,0.78);
+  border-color: rgba(185,28,28,0.22);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.78) inset, 0 4px 12px rgba(15,23,42,0.06);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
 }
 .rsb.danger:hover:not(:disabled) {
-  color: #fff;
-  background: linear-gradient(135deg, #f43f5e, #e11d48);
-  border-color: transparent;
-  box-shadow: 0 14px 28px -12px rgba(225, 29, 72, 0.8);
+  color: #991b1b;
+  background: rgba(254,202,202,0.92);
+  border-color: rgba(185,28,28,0.36);
 }
 
 /* ---------- loading ---------- */
@@ -338,7 +322,7 @@ function ensureStyles() {
 }
 
 /* ---------- Button ---------- */
-export function Button({
+export const Button = forwardRef(function Button({
   as: Tag = "button",
   variant = "primary",
   size = "md",
@@ -348,15 +332,20 @@ export function Button({
   pill = false,
   block = false,
   iconOnly = false,
-  magnetic = true,
-  ripple = true,
+  magnetic = false,
+  ripple = false,
   disabled,
   className = "",
   children,
   onPointerDown,
   ...rest
-}) {
+}, forwardedRef) {
   const ref = useRef(null);
+  const setRef = useCallback((element) => {
+    ref.current = element;
+    if (typeof forwardedRef === "function") forwardedRef(element);
+    else if (forwardedRef) forwardedRef.current = element;
+  }, [forwardedRef]);
 
   useLayoutEffect(ensureStyles, []);
 
@@ -430,7 +419,7 @@ export function Button({
 
   return (
     <Tag
-      ref={ref}
+      ref={setRef}
       className={cls}
       aria-busy={loading || undefined}
       {...(isButton
@@ -448,7 +437,7 @@ export function Button({
       {loading && <span className="rsb-spin" aria-hidden="true" />}
     </Tag>
   );
-}
+});
 
 /* ---------- Segmented control ---------- */
 export function Segmented({ options, value, onChange }) {

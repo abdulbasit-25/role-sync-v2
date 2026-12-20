@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "../../components/Buttons.jsx";
 import { api } from "../../api.js";
 import { Alert, MatchResult, Skills } from "../../components/ui.jsx";
 
@@ -37,13 +38,13 @@ export default function Jobs() {
       <h2>Open jobs</h2>
       <form className="row" onSubmit={(e) => { e.preventDefault(); load(); }}>
         <input className="liquid-glass" placeholder="Search title or company" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="liquid-glass liquid-primary" type="submit">Search</button>
+        <Button type="submit">Search</Button>
       </form>
       <Alert>{err}</Alert><Alert kind="ok">{msg}</Alert>
       {!loading && !err && !jobs.length && (
         <div className="card">
           <p className="muted">No RoleSync postings found. Jooble listings are under Discover.</p>
-          <Link className="btn" to="/seeker/discover">Search Jooble jobs</Link>
+          <Button as={Link} to="/seeker/discover" variant="outline">Search Jooble jobs</Button>
         </div>
       )}
       {jobs.map((j) => (
@@ -51,8 +52,8 @@ export default function Jobs() {
           <div className="row between">
             <div><h3>{j.title}</h3><div className="muted">{j.company} · {j.location} · {j.work_mode} · {j.employment_type}</div></div>
             <div className="row">
-              <button className="ghost liquid-glass" onClick={() => check(j.id)}>Check my match</button>
-              <button className="liquid-glass liquid-primary" disabled={j.applied} onClick={() => apply(j.id)}>{j.applied ? "Applied" : "Apply"}</button>
+              <Button variant="outline" onClick={() => check(j.id)}>Check my match</Button>
+              <Button disabled={j.applied} onClick={() => apply(j.id)}>{j.applied ? "Applied" : "Apply"}</Button>
             </div>
           </div>
           <p>{j.description}</p>

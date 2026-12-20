@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../../api.js";
+import { Button } from "../../components/Buttons.jsx";
 
 /* ============================================================
    Internal CSS (scoped with "ml-") - this page needs nothing
@@ -28,14 +29,6 @@ const css = `
 .ml-head h2 { margin: 0 0 4px; font-size: 1.7rem; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
 .ml-logo { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: var(--admin-primary, #2563eb); }
 
-.ml-btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-weight: 600; border: 1px solid rgba(255,255,255,.74); border-radius: 11px; padding: 11px 18px; cursor: pointer; color: #fff;
-  background: rgba(37,99,235,.84); box-shadow: inset 0 1px rgba(255,255,255,.32), 0 4px 12px rgba(15,23,42,.08); -webkit-backdrop-filter: blur(12px) saturate(130%); backdrop-filter: blur(12px) saturate(130%); transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-.ml-btn:hover:not(:disabled) { background: var(--admin-primary-hover, #1d4ed8); box-shadow: inset 0 1px rgba(255,255,255,.38), 0 6px 16px rgba(15,23,42,.1); transform: translateY(-1px); }
-.ml-btn:active:not(:disabled) { transform: translateY(0); }
-.ml-btn:disabled { opacity: .6; cursor: not-allowed; }
-.ml-btn.ghost { color: var(--admin-primary, #2563eb); background: rgba(239,246,255,.76); box-shadow: inset 0 1px rgba(255,255,255,.9), 0 3px 10px rgba(15,23,42,.05); }
-.ml-btn.ghost:hover:not(:disabled) { background: rgba(219,234,254,.9); }
-.ml-btn:focus-visible { outline: 3px solid rgba(37,99,235,.3); outline-offset: 2px; }
 .ml-spin { animation: ml-rot .8s linear infinite; }
 @keyframes ml-rot { to { transform: rotate(360deg); } }
 
@@ -338,15 +331,16 @@ export default function ModelLab() {
             or custom predictions.
           </p>
         </div>
-        <button
-          className="ml-btn ghost"
+        <Button
+          variant="outline"
+          size="sm"
           type="button"
           onClick={loadInfo}
           disabled={loadingInfo}
         >
           <RefreshCw size={16} className={loadingInfo ? "ml-spin" : ""} />{" "}
           {loadingInfo ? "Refreshing…" : "Refresh model info"}
-        </button>
+        </Button>
       </div>
 
       <Alert>{err}</Alert>
@@ -474,24 +468,25 @@ export default function ModelLab() {
               Retraining reads this collection and updates the local model artifact.
             </p>
             <div className="ml-actions" style={{ marginTop: 14 }}>
-              <button
-                className="ml-btn ghost"
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
                 onClick={seedTrainingData}
                 disabled={dataAction !== "" || loadingInfo}
               >
                 <Database size={16} />
                 {dataAction === "seed" ? "Checking data…" : "Ensure demo dataset"}
-              </button>
-              <button
-                className="ml-btn"
+              </Button>
+              <Button
+                size="sm"
                 type="button"
                 onClick={retrain}
                 disabled={dataAction !== "" || loadingInfo || !trainingData?.total}
               >
                 <RefreshCw size={16} className={dataAction === "retrain" ? "ml-spin" : ""} />
                 {dataAction === "retrain" ? "Training from MongoDB…" : "Retrain from MongoDB"}
-              </button>
+              </Button>
             </div>
             {trainingData && (
               <>
@@ -519,23 +514,25 @@ export default function ModelLab() {
                   </p>
                 )}
                 <div className="ml-pagination" style={{ marginTop: 14 }}>
-                  <button
-                    className="ml-btn ghost"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => loadTrainingPage(dataPage - 1)}
                     disabled={dataLoading || dataPage <= 1}
                   >
                     Previous
-                  </button>
+                  </Button>
                   <span className="ml-muted">{dataLoading ? "Loading…" : `Page ${dataPage} of ${totalPages}`}</span>
-                  <button
-                    className="ml-btn ghost"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
                     onClick={() => loadTrainingPage(dataPage + 1)}
                     disabled={dataLoading || dataPage >= totalPages}
                   >
                     Next
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -641,9 +638,9 @@ export default function ModelLab() {
             margin: "16px 0",
           }}
         >
-          <button className="ml-btn" type="submit" disabled={testing || !info}>
+          <Button type="submit" disabled={testing || !info}>
             <Play size={16} /> {testing ? "Testing…" : "Run model test"}
-          </button>
+          </Button>
           <span className="ml-muted">
             Inputs must each be 20–10,000 characters.
           </span>

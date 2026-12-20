@@ -1,5 +1,6 @@
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Button } from "../components/Buttons.jsx";
 import { animate, createScope, stagger, utils } from "animejs";
 import {
   ArrowLeft,
@@ -781,9 +782,10 @@ export default function Login() {
             )}
           </label>
 
-          <button
+          <Button
+            block
             ref={btnRef}
-            className="lg-btn lg-fa"
+            className="lg-fa"
             type="submit"
             disabled={busy}
             style={{ marginTop: 8 }}
@@ -809,12 +811,12 @@ export default function Login() {
                 </span>
               </>
             )}
-          </button>
+          </Button>
 
           <div className="lg-or lg-fa">New to RoleSync?</div>
-          <Link to="/register" className="lg-btn2 lg-fa">
+          <Button as={Link} to="/register" variant="outline" block className="lg-fa">
             Create a free account
-          </Link>
+          </Button>
         </form>
       </main>
     </div>
