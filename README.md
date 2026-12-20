@@ -13,8 +13,9 @@ copy .env.example .env         # Mac/Linux: cp .env.example .env   -> then fill 
 uvicorn app.main:app --reload --port 8000
 ```
 
-- On first start the server creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD and trains the local model
-  (data/training_data.csv is the dummy dataset). Retrain manually: `python -m app.ml.generate_data` then `python -m app.ml.train`.
+- On first start, when MongoDB is available, the server creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD and seeds
+  the `model_training_data` collection from the existing synthetic CSV (or generates demo rows if it is missing).
+  The local model trains from MongoDB; admins can review the stored rows and retrain it in Model lab.
 - Check http://localhost:8000/health (should say db: connected) and http://localhost:8000/docs.
 - Atlas: add your IP under Network Access, and put the DB user's password in MONGODB_URI.
 
@@ -31,4 +32,4 @@ npm run dev
 
 - **Job seeker**: profile + résumé (PDF/TXT/paste), browse jobs, apply, local-model match score, Jooble discovery, Groq roadmap.
 - **Recruiter**: post jobs, close/reopen/delete, see applicants ranked by match score, set application status.
-- **Admin** (seeded from .env): stats, set user status (active / suspended / banned), see/suspend/delete any job, view its applicants, and inspect/test the trained match model in Model lab.
+- **Admin** (seeded from .env): stats, manage users and jobs, browse MongoDB-stored model examples, retrain/test the match model, and inspect its evaluation in Model lab.

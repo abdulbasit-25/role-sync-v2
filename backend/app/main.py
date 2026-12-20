@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import db
+from .ml.data_store import ensure_training_data
 from .ml.service import _load
 from .routers import admin, analyze, applications, auth, jobs, profile
 from .security import hash_password
@@ -20,11 +21,16 @@ async def lifespan(app: FastAPI):
                                      "password_hash": hash_password(settings.admin_password),
                                      "role": "admin", "status": "active", "created_at": now()})
                 print("Admin account created:", settings.admin_email)
+        seed_result = ensure_training_data()
         print("MongoDB connected.")
+        print(f"Model training data ready: {seed_result['total']} examples in MongoDB.")
     except Exception as e:
         print("!! MongoDB connection problem:", e)
         print("!! Check MONGODB_URI and that your IP is allowed in Atlas > Network Access.")
-    _load()  # trains the local model on first run if needed
+    try:
+        _load()
+    except Exception as e:
+        print("!! Matching model could not be loaded:", e)
     yield
 
 

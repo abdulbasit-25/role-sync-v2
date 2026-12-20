@@ -1,0 +1,274 @@
+/* Shared by MyJobs.jsx and PostJob.jsx. Self-contained dark panel, same palette as the home page. */
+.rj {
+  --bg: #0d0920;
+  --ink: #f4f1ff;
+  --muted: #a8a2c9;
+  --line: rgba(255, 255, 255, 0.12);
+  --violet: #8a63ff;
+  --pink: #ff4f9a;
+  --amber: #ffb84d;
+  --lime: #c8ff3d;
+  --coral: #ff6b7a;
+  --spectrum: linear-gradient(100deg, #8a63ff 0%, #ff4f9a 52%, #ffb84d 100%);
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  padding: clamp(18px, 3vw, 36px);
+  border-radius: 26px;
+  background:
+    radial-gradient(
+      520px circle at 0% 0%,
+      rgba(109, 61, 255, 0.35),
+      transparent 60%
+    ),
+    radial-gradient(
+      460px circle at 100% 100%,
+      rgba(255, 61, 139, 0.22),
+      transparent 60%
+    ),
+    var(--bg);
+}
+.rj * {
+  box-sizing: border-box;
+}
+.rj h2,
+.rj h3,
+.rj p {
+  margin: 0;
+}
+.rj.stack {
+  display: grid;
+  gap: 16px;
+}
+.rj-form {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+}
+
+.rj-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.rj-head h2 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  letter-spacing: -0.035em;
+}
+.rj-sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+.rj-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* job cards */
+.rj-card {
+  padding: 22px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  transition:
+    border-color 0.3s,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rj-card:hover {
+  border-color: rgba(138, 99, 255, 0.65);
+  transform: translateY(-3px);
+}
+.rj-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.rj-card h3 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rj-meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.rj-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.rj-skills {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rj-skills b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.rj-reveal {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+/* buttons */
+.rj-btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transition:
+    box-shadow 0.25s,
+    border-color 0.25s,
+    background 0.25s,
+    opacity 0.25s;
+}
+.rj-btn.big {
+  padding: 14px 30px;
+  font-size: 1.02rem;
+  justify-self: start;
+}
+.rj-btn.solid {
+  background: var(--spectrum);
+  color: #14082e;
+  box-shadow: 0 10px 28px -10px rgba(255, 79, 154, 0.7);
+}
+.rj-btn.solid:hover:not(:disabled) {
+  box-shadow: 0 14px 36px -8px rgba(255, 79, 154, 0.95);
+}
+.rj-btn.ghost {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.rj-btn.ghost:hover {
+  border-color: var(--lime);
+}
+.rj-btn.danger {
+  background: transparent;
+  color: var(--coral);
+  border-color: rgba(255, 107, 122, 0.45);
+}
+.rj-btn.danger:hover {
+  background: rgba(255, 107, 122, 0.14);
+  border-color: var(--coral);
+}
+.rj-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.rj-btn:focus-visible,
+.rj input:focus-visible,
+.rj select:focus-visible,
+.rj textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* form */
+.rj-field {
+  display: grid;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rj-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.rj-row.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.rj input,
+.rj select,
+.rj textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition:
+    border-color 0.25s,
+    background 0.25s;
+}
+.rj input::placeholder {
+  color: rgba(168, 162, 201, 0.55);
+}
+.rj input:focus,
+.rj select:focus,
+.rj textarea:focus {
+  border-color: var(--violet);
+  background: rgba(138, 99, 255, 0.12);
+}
+.rj select option {
+  color: #14082e;
+}
+.rj textarea {
+  resize: vertical;
+}
+.rj-meter {
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.rj-meter i {
+  display: block;
+  height: 100%;
+  background: var(--spectrum);
+  transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rj-meter i[data-done="true"] {
+  background: var(--lime);
+}
+.rj-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -6px;
+}
+.rj-chip {
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--lime);
+  background: rgba(200, 255, 61, 0.16);
+}
+
+@media (max-width: 640px) {
+  .rj-row,
+  .rj-row.three {
+    grid-template-columns: 1fr;
+  }
+}

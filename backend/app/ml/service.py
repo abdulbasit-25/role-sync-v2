@@ -1,10 +1,9 @@
 from datetime import datetime, timezone
 import joblib
-import pandas as pd
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
+from .data_store import get_training_examples
 from .features import FEATURE_NAMES, compute
-from .generate_data import DATA_PATH
 from .train import MODEL_PATH, train
 
 _model = None
@@ -38,6 +37,8 @@ def match(resume: str, job: str) -> dict:
 def model_info() -> dict:
     model = _load()
     artifact = MODEL_PATH.stat()
+    rows = get_training_examples()
+    labels = [int(row["label"]) for row in rows]
     info = {
         "available": True,
         "algorithm": type(model).__name__,
@@ -51,21 +52,23 @@ def model_info() -> dict:
             {"name": name, "importance": float(importance)}
             for name, importance in zip(FEATURE_NAMES, getattr(model, "feature_importances_", []))
         ],
-        "training_data": None,
+        "training_data": {
+            "rows": len(rows),
+            "matches": labels.count(1),
+            "non_matches": labels.count(0),
+        },
         "evaluation": None,
     }
 
-    if DATA_PATH.exists():
-        df = pd.read_csv(DATA_PATH)
-        labels = df["label"].astype(int).tolist()
-        vectors = [compute(resume, job)[0] for resume, job in zip(df["resume_text"], df["job_text"])]
-        x_train, x_test, y_train, y_test = train_test_split(
+    if rows and set(labels) == {0, 1}:
+        vectors = [compute(row["resume_text"], row["job_text"])[0] for row in rows]
+        _, x_test, _, y_test = train_test_split(
             vectors, labels, test_size=0.2, random_state=42, stratify=labels
         )
         predictions = model.predict(x_test)
         tn, fp, fn, tp = confusion_matrix(y_test, predictions, labels=[0, 1]).ravel()
         info["training_data"] = {
-            "rows": len(df),
+            "rows": len(rows),
             "matches": labels.count(1),
             "non_matches": labels.count(0),
         }
@@ -83,3 +86,10 @@ def model_info() -> dict:
             },
         }
     return info
+
+
+def retrain_model() -> dict:
+    accuracy = train()
+    global _model
+    _model = joblib.load(MODEL_PATH)
+    return {"accuracy": float(accuracy), "model": model_info()}

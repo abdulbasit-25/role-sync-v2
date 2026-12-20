@@ -1,9 +1,10 @@
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from ..db import db
 from ..deps import require_roles
-from ..ml.service import match, model_info
+from ..ml.data_store import count_training_examples, ensure_training_data, get_training_examples
+from ..ml.service import match, model_info, retrain_model
 from ..utils import oid, ser
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -35,6 +36,41 @@ def stats(user=Depends(admin_only)):
 @router.get("/model")
 def model_overview(user=Depends(admin_only)):
     return model_info()
+
+
+@router.get("/model/training-data")
+def model_training_data(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=5, ge=1, le=50),
+    user=Depends(admin_only),
+):
+    total = count_training_examples()
+    rows = get_training_examples(skip=(page - 1) * page_size, limit=page_size)
+    return {
+        "items": [
+            {
+                "id": str(row["_id"]),
+                "resume_text": row["resume_text"],
+                "job_text": row["job_text"],
+                "label": int(row["label"]),
+                "source": row.get("source", "database"),
+            }
+            for row in rows
+        ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
+@router.post("/model/training-data/seed")
+def seed_model_training_data(user=Depends(admin_only)):
+    return ensure_training_data()
+
+
+@router.post("/model/retrain")
+def retrain_admin_model(user=Depends(admin_only)):
+    return retrain_model()
 
 
 @router.post("/model/test")

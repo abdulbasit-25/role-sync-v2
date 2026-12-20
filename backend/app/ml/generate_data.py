@@ -1,6 +1,4 @@
-"""Generate synthetic (dummy) résumé/job pairs with a match label -> data/training_data.csv
-Run:  python -m app.ml.generate_data
-"""
+"""Generate a synthetic CSV bootstrap dataset. Production training data lives in MongoDB."""
 import csv
 import random
 from pathlib import Path
@@ -32,14 +30,18 @@ def make_pair(rng):
     return resume, job, label
 
 
-def generate(n=3000, seed=42):
+def generate_records(n=3000, seed=42):
     rng = random.Random(seed)
+    return [make_pair(rng) for _ in range(n)]
+
+
+def generate(n=3000, seed=42):
+    records = generate_records(n=n, seed=seed)
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(DATA_PATH, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["resume_text", "job_text", "label"])
-        for _ in range(n):
-            w.writerow(make_pair(rng))
+        w.writerows(records)
     print(f"Wrote {n} rows to {DATA_PATH}")
 
 

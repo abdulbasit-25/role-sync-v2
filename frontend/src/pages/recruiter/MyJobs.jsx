@@ -1,38 +1,169 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { animate, stagger } from "animejs";
 import { api } from "../../api.js";
 import Applicants from "../../components/Applicants.jsx";
 import { Alert, Skills, StatusBadge } from "../../components/ui.jsx";
+import "./recruiter.css";
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* panel that eases in when it mounts */
+function Reveal({ children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!calm())
+      animate(ref.current, {
+        opacity: [0, 1],
+        y: [-14, 0],
+        duration: 650,
+        ease: "outExpo",
+      });
+  }, []);
+  return (
+    <div ref={ref} className="rj-reveal">
+      {children}
+    </div>
+  );
+}
 
 export default function MyJobs() {
   const [jobs, setJobs] = useState([]);
   const [open, setOpen] = useState(null);
   const [err, setErr] = useState("");
+  const root = useRef(null);
+  const intro = useRef(true);
 
-  const load = () => api("/jobs/mine").then(setJobs).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, []);
+  const load = () =>
+    api("/jobs/mine")
+      .then(setJobs)
+      .catch((e) => setErr(e.message));
+  useEffect(() => {
+    load();
+  }, []);
 
-  const act = async (fn) => { setErr(""); try { await fn(); load(); } catch (e) { setErr(e.message); } };
-  const toggle = (j) => act(() => api(`/jobs/${j.id}/status`, { method: "PATCH", body: { status: j.status === "open" ? "closed" : "open" } }));
-  const remove = (j) => window.confirm("Delete this job and its applications?") && act(() => api(`/jobs/${j.id}`, { method: "DELETE" }));
+  /* cards stagger in once, not on every refresh */
+  useEffect(() => {
+    if (!jobs.length || !intro.current) return;
+    intro.current = false;
+    if (calm()) return;
+    animate(root.current.querySelectorAll(".rj-card"), {
+      opacity: [0, 1],
+      y: [34, 0],
+      delay: stagger(90),
+      duration: 800,
+      ease: "outExpo",
+    });
+  }, [jobs]);
+
+  /* returns true when the action worked */
+  const act = async (fn) => {
+    setErr("");
+    try {
+      await fn();
+      load();
+      return true;
+    } catch (e) {
+      setErr(e.message);
+      return false;
+    }
+  };
+
+  const toggle = (j) =>
+    act(() =>
+      api(`/jobs/${j.id}/status`, {
+        method: "PATCH",
+        body: { status: j.status === "open" ? "closed" : "open" },
+      }),
+    );
+
+  const remove = async (j, e) => {
+    if (!window.confirm("Delete this job and its applications?")) return;
+    const card = e.currentTarget.closest(".rj-card");
+    if (card && !calm()) {
+      await new Promise((done) =>
+        animate(card, {
+          opacity: 0,
+          x: 70,
+          scale: 0.96,
+          duration: 380,
+          ease: "inQuad",
+          onComplete: done,
+        }),
+      );
+    }
+    const ok = await act(() => api(`/jobs/${j.id}`, { method: "DELETE" }));
+    if (!ok && card)
+      animate(card, {
+        opacity: 1,
+        x: 0,
+        scale: 1,
+        duration: 350,
+        ease: "outExpo",
+      });
+  };
+
+  const openCount = jobs.filter((j) => j.status === "open").length;
+  const applicants = jobs.reduce((n, j) => n + (j.applicant_count || 0), 0);
 
   return (
-    <div className="stack">
-      <div className="row between"><h2>My jobs</h2><Link className="btn" to="/recruiter/post">+ Post a job</Link></div>
+    <div className="rj stack" ref={root}>
+      <div className="rj-head">
+        <div>
+          <h2>My jobs</h2>
+          <p className="rj-sub">
+            {jobs.length} posted, {openCount} open, {applicants} applicant(s) in
+            total
+          </p>
+        </div>
+        <Link className="rj-btn solid" to="/recruiter/post">
+          Post a job
+        </Link>
+      </div>
+
       <Alert>{err}</Alert>
-      {!jobs.length && <p className="muted">You haven't posted any jobs yet.</p>}
+      {!jobs.length && (
+        <p className="rj-empty">You haven't posted any jobs yet.</p>
+      )}
+
       {jobs.map((j) => (
-        <div className="card" key={j.id}>
-          <div className="row between">
-            <div><h3>{j.title} <StatusBadge status={j.status} /></h3><div className="muted">{j.company} · {j.location} · {j.applicant_count} applicant(s)</div></div>
-            <div className="row">
-              <button className="ghost" onClick={() => setOpen(open === j.id ? null : j.id)}>{open === j.id ? "Hide applicants" : "Applicants"}</button>
-              {j.status !== "suspended" && <button className="ghost" onClick={() => toggle(j)}>{j.status === "open" ? "Close" : "Reopen"}</button>}
-              <button className="danger" onClick={() => remove(j)}>Delete</button>
+        <div className="rj-card" key={j.id}>
+          <div className="rj-card-top">
+            <div>
+              <h3>
+                {j.title} <StatusBadge status={j.status} />
+              </h3>
+              <div className="rj-meta">
+                <span>{j.company}</span>
+                <span>{j.location}</span>
+                <span>{j.applicant_count} applicant(s)</span>
+              </div>
+            </div>
+            <div className="rj-actions">
+              <button
+                className="rj-btn ghost"
+                onClick={() => setOpen(open === j.id ? null : j.id)}
+              >
+                {open === j.id ? "Hide applicants" : "Applicants"}
+              </button>
+              {j.status !== "suspended" && (
+                <button className="rj-btn ghost" onClick={() => toggle(j)}>
+                  {j.status === "open" ? "Close" : "Reopen"}
+                </button>
+              )}
+              <button className="rj-btn danger" onClick={(e) => remove(j, e)}>
+                Delete
+              </button>
             </div>
           </div>
-          <p><b>Skills:</b> <Skills items={j.skills} /></p>
-          {open === j.id && <Applicants jobId={j.id} />}
+          <p className="rj-skills">
+            <b>Skills</b> <Skills items={j.skills} />
+          </p>
+          {open === j.id && (
+            <Reveal>
+              <Applicants jobId={j.id} />
+            </Reveal>
+          )}
         </div>
       ))}
     </div>

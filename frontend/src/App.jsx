@@ -21,7 +21,7 @@ function Guard({ role }) {
   if (loading) return <p className="center muted">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== role) return <Navigate to={homeFor(user.role)} replace />;
-  return <Layout />;
+  return role === "admin" ? <div className="admin-theme"><Layout /></div> : <Layout />;
 }
 
 function RedirectHome() {
