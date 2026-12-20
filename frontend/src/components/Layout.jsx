@@ -19,6 +19,7 @@ const NAV = {
   ],
   admin: [
     ["/admin", "Overview", "layout-dashboard"],
+    ["/admin/analytics", "Analytics", "bar-chart-3"],
     ["/admin/model", "Model lab", "brain-circuit"],
     ["/admin/analyzer", "AI Analyzer", "sparkles"],
     ["/admin/users", "Users", "users"],
@@ -36,6 +37,7 @@ const TITLES = {
   "/recruiter/jobs": "My Jobs",
   "/recruiter/analyzer": "Application Analyzer",
   "/admin": "Dashboard Overview",
+  "/admin/analytics": "Platform Analytics",
   "/admin/model": "AI Model Lab",
   "/admin/analyzer": "Application Analyzer",
   "/admin/users": "User Management",
@@ -51,6 +53,7 @@ const ICONS = {
   "plus-circle": "+",
   "layout-dashboard": "▦",
   "brain-circuit": "◈",
+  "bar-chart-3": "▥",
   users: "♧",
   "log-out": "↗",
   menu: "☰",

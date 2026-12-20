@@ -1,3 +1,4 @@
+from datetime import datetime, time, timedelta, timezone
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -30,6 +31,122 @@ def stats(user=Depends(admin_only)):
         "jobs": db.jobs.count_documents({}),
         "open_jobs": db.jobs.count_documents({"status": "open"}),
         "applications": db.applications.count_documents({}),
+    }
+
+
+@router.get("/analytics")
+def analytics(user=Depends(admin_only)):
+    now = datetime.now(timezone.utc)
+    start_date = now.date() - timedelta(days=29)
+    start_at = datetime.combine(start_date, time.min, tzinfo=timezone.utc)
+    applications = db.applications.count_documents({})
+    jobs = db.jobs.count_documents({})
+
+    application_status_counts = {
+        row["_id"]: row["count"]
+        for row in db.applications.aggregate([
+            {"$group": {"_id": {"$ifNull": ["$status", "applied"]}, "count": {"$sum": 1}}},
+        ])
+    }
+    job_status_counts = {
+        row["_id"]: row["count"]
+        for row in db.jobs.aggregate([
+            {"$group": {"_id": {"$ifNull": ["$status", "open"]}, "count": {"$sum": 1}}},
+        ])
+    }
+
+    application_activity = {
+        row["_id"]: row["count"]
+        for row in db.applications.aggregate([
+            {"$match": {"created_at": {"$gte": start_at, "$lte": now}}},
+            {"$group": {
+                "_id": {
+                    "$dateToString": {
+                        "format": "%Y-%m-%d",
+                        "date": "$created_at",
+                        "timezone": "UTC",
+                    },
+                },
+                "count": {"$sum": 1},
+            }},
+            {"$sort": {"_id": 1}},
+        ])
+    }
+    job_activity = {
+        row["_id"]: row["count"]
+        for row in db.jobs.aggregate([
+            {"$match": {"created_at": {"$gte": start_at, "$lte": now}}},
+            {"$group": {
+                "_id": {
+                    "$dateToString": {
+                        "format": "%Y-%m-%d",
+                        "date": "$created_at",
+                        "timezone": "UTC",
+                    },
+                },
+                "count": {"$sum": 1},
+            }},
+            {"$sort": {"_id": 1}},
+        ])
+    }
+
+    top_application_groups = list(db.applications.aggregate([
+        {"$group": {"_id": "$job_id", "applications": {"$sum": 1}}},
+        {"$sort": {"applications": -1}},
+        {"$limit": 8},
+    ]))
+    top_job_ids = [row["_id"] for row in top_application_groups]
+    top_job_documents = {
+        job["_id"]: job
+        for job in db.jobs.find(
+            {"_id": {"$in": top_job_ids}},
+            {"title": 1, "company": 1},
+        )
+    } if top_job_ids else {}
+
+    application_statuses = ["applied", "reviewing", "shortlisted", "interview", "rejected", "hired"]
+    job_statuses = ["open", "closed", "suspended"]
+    application_statuses.extend(sorted(set(application_status_counts) - set(application_statuses)))
+    job_statuses.extend(sorted(set(job_status_counts) - set(job_statuses)))
+
+    return {
+        "summary": {
+            "users": db.users.count_documents({}),
+            "job_seekers": db.users.count_documents({"role": "job_seeker"}),
+            "recruiters": db.users.count_documents({"role": "recruiter"}),
+            "jobs": jobs,
+            "open_jobs": db.jobs.count_documents({"status": "open"}),
+            "applications": applications,
+            "unique_applicants": len(db.applications.distinct("seeker_id")),
+            "average_applications_per_job": round(applications / jobs, 1) if jobs else 0,
+        },
+        "applications_by_status": [
+            {"status": status, "count": application_status_counts.get(status, 0)}
+            for status in application_statuses
+        ],
+        "jobs_by_status": [
+            {"status": status, "count": job_status_counts.get(status, 0)}
+            for status in job_statuses
+        ],
+        "daily_activity": [
+            {
+                "date": (start_date + timedelta(days=day)).isoformat(),
+                "applications": application_activity.get(
+                    (start_date + timedelta(days=day)).isoformat(), 0
+                ),
+                "jobs": job_activity.get((start_date + timedelta(days=day)).isoformat(), 0),
+            }
+            for day in range(30)
+        ],
+        "top_jobs": [
+            {
+                "id": str(row["_id"]),
+                "title": top_job_documents.get(row["_id"], {}).get("title", "Removed job"),
+                "company": top_job_documents.get(row["_id"], {}).get("company", ""),
+                "applications": row["applications"],
+            }
+            for row in top_application_groups
+        ],
     }
 
 
