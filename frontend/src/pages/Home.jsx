@@ -1,413 +1,933 @@
-import { Link } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  animate,
+  stagger,
+  createTimeline,
+  createAnimatable,
+  createDraggable,
+  createSpring,
+  createScope,
+  onScroll,
+  utils,
+} from "animejs";
 import { homeFor, useAuth } from "../auth.jsx";
 import "./home.css";
 
+/* ---------- data ---------- */
+const JOBS = {
+  "Frontend Developer": [
+    "React",
+    "TypeScript",
+    "CSS",
+    "Testing",
+    "Git",
+    "REST APIs",
+    "Accessibility",
+    "Vite",
+  ],
+  "Data Analyst": [
+    "SQL",
+    "Python",
+    "Excel",
+    "Statistics",
+    "Tableau",
+    "Pandas",
+    "Communication",
+    "Git",
+  ],
+  "Backend Developer": [
+    "Node.js",
+    "SQL",
+    "REST APIs",
+    "Docker",
+    "Git",
+    "Testing",
+    "MongoDB",
+    "Security",
+  ],
+};
+const POOL = [...new Set(Object.values(JOBS).flat())].sort();
+
 const FEATURES = [
   {
-    number: "A",
-    title: "Résumé intelligence",
-    description:
-      "Turn your résumé into a structured career profile. Identify the skills and experience your document demonstrates.",
+    id: "resume",
+    cls: "wide",
+    title: "Résumé analysis",
+    text: "Upload a PDF or TXT résumé and see which skills it shows.",
   },
   {
-    number: "B",
-    title: "Intelligent matching",
-    description:
-      "Compare your experience with job requirements and understand which skills align and which need improvement.",
+    id: "match",
+    cls: "tall",
+    title: "Match scoring",
+    text: "A local AI model scores how well you fit any job, with matched and missing skills.",
   },
   {
-    number: "C",
-    title: "Career development",
-    description:
-      "Get an actionable learning roadmap based on your career goals and the gaps identified in your profile.",
+    id: "jobs",
+    cls: "",
+    title: "Job discovery",
+    text: "Search live openings and check your fit before you apply.",
+  },
+  {
+    id: "road",
+    cls: "",
+    title: "Career roadmap",
+    text: "Get a personal improvement plan and learning roadmap from AI.",
+  },
+  {
+    id: "apply",
+    cls: "wide",
+    title: "Easy applications",
+    text: "Apply in one click and follow your status from applied to hired.",
+  },
+  {
+    id: "rec",
+    cls: "",
+    title: "Recruiter tools",
+    text: "Post jobs and review candidates ranked by how well they match.",
   },
 ];
 
 const STEPS = [
-  ["Build your profile", "Upload your résumé or add your experience manually."],
-  [
-    "Explore opportunities",
-    "Discover jobs and compare their requirements with your skills.",
-  ],
-  ["Move forward", "Improve your profile, apply and track your applications."],
+  ["Create your account", "Sign up as a job seeker or a recruiter."],
+  ["Add your résumé", "Upload it or paste it into your profile."],
+  ["Compare with roles", "Check your match against any job."],
+  ["Improve and apply", "Close skill gaps and apply with confidence."],
 ];
 
-const CAPABILITIES = [
-  ["Résumé processing", "PDF and TXT uploads"],
-  ["Matching engine", "AI-powered skill comparison"],
-  ["Job discovery", "Search available opportunities"],
-  ["Career planning", "Personalized learning roadmap"],
-  ["Applications", "Application status tracking"],
-  ["Recruitment", "Candidate ranking and job management"],
-];
+const ROLES = {
+  "Job seekers": {
+    lead: "Build a profile, analyze your résumé, get a roadmap and apply.",
+    points: [
+      "Résumé analysis from a PDF or TXT file",
+      "A match score for any job",
+      "An AI improvement plan and learning roadmap",
+      "Status tracking from applied to hired",
+    ],
+  },
+  Recruiters: {
+    lead: "Post jobs and see the best-matched candidates first.",
+    points: [
+      "Post and manage your jobs",
+      "Candidates ranked by match score",
+      "Review every applicant in one place",
+    ],
+  },
+  Admins: {
+    lead: "Manage users, jobs and applicants across the platform.",
+    points: ["Manage users", "Manage jobs", "Manage applicants"],
+  },
+};
 
-function ProductPreview() {
+const MARQUEE = [
+  "React",
+  "SQL",
+  "Python",
+  "TypeScript",
+  "Docker",
+  "Node.js",
+  "Excel",
+  "Testing",
+  "Tableau",
+  "Git",
+  "MongoDB",
+  "Accessibility",
+];
+const BURST = ["#8a63ff", "#ff4f9a", "#ffb84d", "#c8ff3d", "#3de8ff"];
+
+/* ---------- small helpers ---------- */
+function bounce(el) {
+  animate(el, {
+    y: [
+      { to: -26, duration: 160, ease: "outQuad" },
+      { to: 0, duration: 700, ease: "outElastic(1, .5)" },
+    ],
+    scaleY: [
+      { to: 1.14, duration: 160 },
+      { to: 1, duration: 700, ease: "outElastic(1, .5)" },
+    ],
+  });
+}
+
+function Letters({ text }) {
+  return text.split(" ").map((w, wi) => (
+    <span className="rs-word" key={wi}>
+      {w.split("").map((c, i) => (
+        <span
+          className="rs-letter"
+          key={i}
+          onPointerEnter={(e) => bounce(e.currentTarget)}
+        >
+          {c}
+        </span>
+      ))}
+      {"\u00A0"}
+    </span>
+  ));
+}
+
+function Gauge({ value, size = 180, stroke = 14, gid, delay = 0 }) {
+  const r = (size - stroke) / 2;
+  const C = 2 * Math.PI * r;
+  const arc = useRef(null);
+  const num = useRef(null);
+  const prev = useRef(0);
+
+  useEffect(() => {
+    const o = { v: prev.current };
+    const a = animate(arc.current, {
+      strokeDashoffset: C * (1 - value / 100),
+      duration: 1100,
+      delay,
+      ease: "outExpo",
+    });
+    const b = animate(o, {
+      v: value,
+      duration: 1100,
+      delay,
+      ease: "outExpo",
+      onUpdate: () => {
+        if (num.current) num.current.textContent = Math.round(o.v);
+      },
+    });
+    prev.current = value;
+    return () => {
+      a.pause();
+      b.pause();
+    };
+  }, [value, C, delay]);
+
   return (
-    <div className="product-window">
-      <div className="window-top">
-        <div className="window-brand">
-          <span className="brand-mark">R</span>
-          <span>RoleSync</span>
-        </div>
-        <div className="window-profile">
-          <span className="profile-avatar">AB</span>
-          <span>Career profile</span>
-        </div>
-      </div>
-
-      <div className="window-body">
-        <aside className="preview-sidebar">
-          <span className="sidebar-active">Overview</span>
-          <span>My résumé</span>
-          <span>Job matches</span>
-          <span>Applications</span>
-          <span>Career roadmap</span>
-        </aside>
-
-        <div className="preview-main">
-          <div className="preview-heading">
-            <div>
-              <span className="preview-muted">CAREER OVERVIEW</span>
-              <h3>Your next opportunity.</h3>
-            </div>
-            <span className="preview-avatar">AB</span>
-          </div>
-
-          <div className="profile-panel">
-            <div className="profile-panel-top">
-              <div>
-                <span className="preview-muted">PROFILE STATUS</span>
-                <h4>Career profile</h4>
-              </div>
-              <span className="profile-tag">Résumé added</span>
-            </div>
-
-            <div className="profile-progress">
-              <span />
-            </div>
-
-            <div className="profile-bottom">
-              <span>Experience and skills</span>
-              <span>Profile overview</span>
-            </div>
-          </div>
-
-          <div className="preview-columns">
-            <div className="preview-box">
-              <span className="preview-muted">SKILL MATCH</span>
-              <h4>Frontend Developer</h4>
-              <div className="skill-list">
-                <span>React</span>
-                <span>TypeScript</span>
-                <span>JavaScript</span>
-                <span>CSS</span>
-              </div>
-            </div>
-
-            <div className="preview-box">
-              <span className="preview-muted">NEXT STEPS</span>
-              <h4>Skills to develop</h4>
-              <div className="roadmap-item">
-                <span className="roadmap-dot" />
-                Testing
-              </div>
-              <div className="roadmap-item">
-                <span className="roadmap-dot" />
-                System design
-              </div>
-              <div className="roadmap-item">
-                <span className="roadmap-dot" />
-                Accessibility
-              </div>
-            </div>
-          </div>
-
-          <div className="preview-footer">
-            <span className="footer-indicator" />
-            Your career workspace
-            <span>RoleSync</span>
-          </div>
-        </div>
+    <div className="rs-gauge" style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#8a63ff" />
+            <stop offset="0.55" stopColor="#ff4f9a" />
+            <stop offset="1" stopColor="#ffb84d" />
+          </linearGradient>
+        </defs>
+        <circle
+          className="rs-gauge-bg"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          strokeWidth={stroke}
+          fill="none"
+        />
+        <circle
+          ref={arc}
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          strokeWidth={stroke}
+          fill="none"
+          stroke={`url(#${gid})`}
+          strokeLinecap="round"
+          strokeDasharray={C}
+          strokeDashoffset={C}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </svg>
+      <div className="rs-gauge-num">
+        <span ref={num}>0</span>
+        <small>%</small>
       </div>
     </div>
   );
 }
 
+function Motif({ id }) {
+  if (id === "resume")
+    return (
+      <div className="m-resume" aria-hidden="true">
+        <i style={{ width: "72%" }} />
+        <i style={{ width: "92%" }} />
+        <i style={{ width: "58%" }} />
+        <b>React</b>
+        <b>SQL</b>
+        <b>Git</b>
+      </div>
+    );
+  if (id === "match")
+    return (
+      <div className="m-match" aria-hidden="true">
+        {[88, 64, 41, 73].map((w, i) => (
+          <i key={i} style={{ "--w": w + "%", "--i": i }} />
+        ))}
+      </div>
+    );
+  if (id === "jobs")
+    return (
+      <div className="m-search" aria-hidden="true">
+        <span>Frontend Developer</span>
+        <u />
+      </div>
+    );
+  if (id === "road")
+    return (
+      <div className="m-road" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    );
+  if (id === "apply")
+    return (
+      <div className="m-apply" aria-hidden="true">
+        <span>Applied</span>
+        <em />
+        <span>Hired</span>
+      </div>
+    );
+  return (
+    <div className="m-rank" aria-hidden="true">
+      {[82, 74, 61].map((w, i) => (
+        <i key={i} style={{ "--w": w + "%" }} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- page ---------- */
 export default function Home() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const root = useRef(null);
+  const confetti = useRef(null);
+  const [job, setJob] = useState("Frontend Developer");
+  const [have, setHave] = useState(["React", "CSS", "Git"]);
+  const [tab, setTab] = useState("Job seekers");
+  const firstTab = useRef(true);
 
-  const dashboard = user ? homeFor(user.role) : "/register";
+  const need = JOBS[job];
+  const matched = need.filter((s) => have.includes(s));
+  const missing = need.filter((s) => !have.includes(s));
+  const score = Math.round((matched.length / need.length) * 100);
+  const verdict =
+    score === 100
+      ? "Full match"
+      : score >= 70
+        ? "Strong match"
+        : score >= 40
+          ? "Getting there"
+          : "Early stage";
+
+  const ctaTo = user ? homeFor(user.role) : "/register";
+  const ctaLabel = user ? "Go to my dashboard" : "Create account";
+
+  const burst = (x, y) => {
+    const layer = confetti.current;
+    if (!layer) return;
+    const els = [];
+    for (let i = 0; i < 30; i++) {
+      const s = document.createElement("i");
+      s.style.left = x + "px";
+      s.style.top = y + "px";
+      s.style.background = BURST[i % BURST.length];
+      layer.appendChild(s);
+      els.push(s);
+    }
+    animate(els, {
+      x: () => utils.random(-200, 200),
+      y: () => utils.random(-240, 80),
+      rotate: () => utils.random(-420, 420),
+      scale: [1, 0],
+      opacity: [1, 0],
+      duration: () => utils.random(750, 1200),
+      ease: "outCubic",
+      onComplete: () => els.forEach((e) => e.remove()),
+    });
+  };
+
+  const go = (e) => {
+    burst(e.clientX, e.clientY);
+    setTimeout(() => navigate(ctaTo), 520);
+  };
+
+  const toggleSkill = (s, e) => {
+    setHave((h) => (h.includes(s) ? h.filter((x) => x !== s) : [...h, s]));
+    animate(e.currentTarget, {
+      scale: [
+        { to: 1.22, duration: 120 },
+        { to: 1, duration: 500, ease: "outElastic(1, .5)" },
+      ],
+    });
+  };
+
+  /* 100 percent match gets a small celebration */
+  const wasFull = useRef(false);
+  useEffect(() => {
+    if (score === 100 && !wasFull.current) {
+      const g = root.current?.querySelector(".rs-gauge-lab");
+      if (g) {
+        const r = g.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+      }
+    }
+    wasFull.current = score === 100;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [score]);
+
+  /* list items slide in whenever the result changes */
+  useEffect(() => {
+    const els = root.current?.querySelectorAll(
+      ".rs-result li, .rs-result .rs-tag",
+    );
+    if (els && els.length)
+      animate(els, {
+        opacity: [0, 1],
+        x: [-14, 0],
+        delay: stagger(40),
+        duration: 600,
+        ease: "outExpo",
+      });
+  }, [job, have]);
+
+  /* tabs: slide the indicator and swap the panel */
+  useEffect(() => {
+    const bar = root.current?.querySelector(".rs-ind");
+    const btn = root.current?.querySelector(".rs-tab[aria-selected='true']");
+    if (!bar || !btn) return;
+    if (firstTab.current) {
+      utils.set(bar, { x: btn.offsetLeft, width: btn.offsetWidth });
+      firstTab.current = false;
+      return;
+    }
+    animate(bar, {
+      x: btn.offsetLeft,
+      width: btn.offsetWidth,
+      duration: 600,
+      ease: "outExpo",
+    });
+    animate(".rs-panel-in", {
+      opacity: [0, 1],
+      y: [24, 0],
+      delay: stagger(70),
+      duration: 700,
+      ease: "outExpo",
+    });
+  }, [tab]);
+
+  /* everything else: one scope, one cleanup */
+  useLayoutEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return undefined;
+    const cleanups = [];
+    const on = (t, ev, fn, opt) => {
+      t.addEventListener(ev, fn, opt);
+      cleanups.push(() => t.removeEventListener(ev, fn, opt));
+    };
+    const el = root.current;
+    const fine = matchMedia("(pointer: fine)").matches;
+
+    const scope = createScope({ root }).add(() => {
+      /* aurora background drifts forever */
+      animate(".rs-blob", {
+        x: (_, i) => [160, -180, 140][i],
+        y: (_, i) => [-100, 120, -80][i],
+        scale: 1.25,
+        duration: (_, i) => 9000 + i * 3500,
+        alternate: true,
+        loop: true,
+        ease: "inOutSine",
+      });
+
+      /* hero intro */
+      createTimeline({ defaults: { ease: "outExpo" } })
+        .add(".rs-letter", {
+          y: ["120%", "0%"],
+          rotate: [14, 0],
+          opacity: [0, 1],
+          duration: 1100,
+          delay: stagger(26),
+        })
+        .add(
+          ".rs-in",
+          { y: [40, 0], opacity: [0, 1], duration: 900, delay: stagger(130) },
+          "-=750",
+        );
+
+      /* card follows the pointer in 3D */
+      const hero = el.querySelector(".rs-hero");
+      const tilt = createAnimatable(".rs-tilt", {
+        rotateX: 500,
+        rotateY: 500,
+        ease: "out(3)",
+      });
+      on(hero, "pointermove", (e) => {
+        const r = hero.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        tilt.rotateY(px * 22);
+        tilt.rotateX(-py * 16);
+      });
+      on(hero, "pointerleave", () => {
+        tilt.rotateX(0);
+        tilt.rotateY(0);
+      });
+
+      /* draggable skills that spring back when released */
+      createDraggable(".rs-dchip", {
+        container: ".rs-stage",
+        releaseEase: createSpring({ stiffness: 110, damping: 7 }),
+      });
+
+      /* skill ticker */
+      const mq = animate(".rs-mq-track", {
+        x: "-50%",
+        duration: 34000,
+        ease: "linear",
+        loop: true,
+      });
+      const mqEl = el.querySelector(".rs-marquee");
+      on(mqEl, "pointerenter", () => mq.pause());
+      on(mqEl, "pointerleave", () => mq.play());
+
+      /* scroll reveals */
+      utils.set(".rs-reveal", { opacity: 0, y: 50 });
+      utils.set("[data-rv]", { opacity: 0, y: 30 });
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((en) => {
+            if (!en.isIntersecting) return;
+            io.unobserve(en.target);
+            animate(en.target, {
+              opacity: [0, 1],
+              y: [50, 0],
+              duration: 900,
+              ease: "outExpo",
+            });
+            const kids = en.target.querySelectorAll("[data-rv]");
+            if (kids.length)
+              animate(kids, {
+                opacity: [0, 1],
+                y: [30, 0],
+                delay: stagger(80, { start: 150 }),
+                duration: 850,
+                ease: "outExpo",
+              });
+          }),
+        { threshold: 0.12 },
+      );
+      el.querySelectorAll(".rs-reveal").forEach((n) => io.observe(n));
+      cleanups.push(() => io.disconnect());
+
+      /* page progress and the steps track are tied to scroll */
+      animate(".rs-progress", {
+        scaleX: [0, 1],
+        ease: "linear",
+        autoplay: onScroll({
+          target: el,
+          enter: "top top",
+          leave: "bottom bottom",
+          sync: true,
+        }),
+      });
+      animate(".rs-track-fill", {
+        scaleY: [0, 1],
+        ease: "linear",
+        autoplay: onScroll({
+          target: ".rs-steps-list",
+          enter: "top 70%",
+          leave: "bottom 60%",
+          sync: true,
+        }),
+      });
+
+      /* each step lights up as it passes */
+      const sio = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((en) => {
+            const on = en.isIntersecting;
+            en.target.dataset.on = on ? "true" : "false";
+            if (on)
+              animate(en.target.querySelector(".rs-dot"), {
+                scale: [
+                  { to: 1.7, duration: 200 },
+                  { to: 1, duration: 600, ease: "outElastic(1, .5)" },
+                ],
+              });
+          }),
+        { rootMargin: "-40% 0px -40% 0px" },
+      );
+      el.querySelectorAll(".rs-step").forEach((n) => sio.observe(n));
+      cleanups.push(() => sio.disconnect());
+
+      /* pointer-only touches */
+      if (fine) {
+        const cur = createAnimatable(".rs-cursor", {
+          x: 380,
+          y: 380,
+          ease: "out(3)",
+        });
+        const ring = el.querySelector(".rs-cursor");
+        on(window, "pointermove", (e) => {
+          cur.x(e.clientX);
+          cur.y(e.clientY);
+          el.style.setProperty("--mx", e.clientX + "px");
+          el.style.setProperty("--my", e.clientY + "px");
+        });
+        on(el, "pointerover", (e) =>
+          ring.classList.toggle(
+            "hot",
+            !!e.target.closest?.("a, button, .rs-dchip"),
+          ),
+        );
+
+        el.querySelectorAll(".rs-mag").forEach((b) => {
+          const m = createAnimatable(b, { x: 500, y: 500, ease: "out(3)" });
+          on(b, "pointermove", (e) => {
+            const r = b.getBoundingClientRect();
+            m.x((e.clientX - (r.left + r.width / 2)) * 0.35);
+            m.y((e.clientY - (r.top + r.height / 2)) * 0.45);
+          });
+          on(b, "pointerleave", () => {
+            m.x(0);
+            m.y(0);
+          });
+        });
+
+        /* bento tiles: spotlight that follows the pointer */
+        el.querySelectorAll(".rs-tile").forEach((t) => {
+          on(t, "pointermove", (e) => {
+            const r = t.getBoundingClientRect();
+            t.style.setProperty("--tx", e.clientX - r.left + "px");
+            t.style.setProperty("--ty", e.clientY - r.top + "px");
+          });
+        });
+      }
+    });
+
+    return () => {
+      cleanups.forEach((f) => f());
+      scope.revert();
+    };
+  }, []);
+
+  const jump = (id) => (e) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const R = ROLES[tab];
 
   return (
-    <main className="home">
-      {/* Navigation */}
-      <header className="home-nav">
-        <Link to="/" className="home-brand">
-          <span className="brand-symbol">R</span>
-          <span>
-            RoleSync<span className="brand-period">.</span>
-          </span>
-        </Link>
+    <div className="rs" ref={root}>
+      <div className="rs-aurora" aria-hidden="true">
+        <i className="rs-blob b1" />
+        <i className="rs-blob b2" />
+        <i className="rs-blob b3" />
+      </div>
+      <div className="rs-spot" aria-hidden="true" />
+      <div className="rs-progress" aria-hidden="true" />
+      <div className="rs-cursor" aria-hidden="true" />
+      <div className="rs-confetti" ref={confetti} aria-hidden="true" />
 
-        <nav className="nav-links">
-          <a href="#platform">Platform</a>
-          <a href="#process">How it works</a>
-          <a href="#capabilities">Capabilities</a>
+      <header className="rs-nav">
+        <div className="rs-brand">RoleSync</div>
+        <nav className="rs-links">
+          <a href="#try" onClick={jump("try")}>
+            Try it
+          </a>
+          <a href="#features" onClick={jump("features")}>
+            Features
+          </a>
+          <a href="#roles" onClick={jump("roles")}>
+            Who it is for
+          </a>
         </nav>
-
-        <div className="nav-actions">
+        <div className="rs-nav-act">
           {user ? (
-            <Link className="nav-cta" to={dashboard}>
+            <Link className="rs-btn solid sm" to={homeFor(user.role)}>
               Dashboard
             </Link>
           ) : (
             <>
-              <Link className="nav-login" to="/login">
-                Log in
+              <Link className="rs-btn ghost sm" to="/login">
+                Login
               </Link>
-              <Link className="nav-cta" to="/register">
-                Get started
+              <Link className="rs-btn solid sm" to="/register">
+                Register
               </Link>
             </>
           )}
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="hero">
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <p className="hero-context">
-              A smarter approach to career development
-            </p>
-
-            <h1 className="hero-title">
-              Your career.
-              <br />
-              <span>In sync.</span>
-            </h1>
-
-            <p className="hero-description">
-              Your experience has potential. Discover where your skills fit,
-              understand what employers need and build a path towards your next
-              opportunity.
-            </p>
-
-            <div className="hero-actions">
-              <Link to={dashboard} className="primary-button">
-                {user ? "Open dashboard" : "Build your career profile"}
-                <span className="button-symbol">↗</span>
-              </Link>
-              <a href="#platform" className="secondary-button">
-                Explore the platform
-              </a>
-            </div>
-
-            <div className="hero-note">
-              <span className="note-line" />
-              One workspace for your career journey.
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <div className="visual-label visual-label-left">
-              <span>YOUR EXPERIENCE</span>
-              <strong>Skills and expertise</strong>
-            </div>
-
-            <ProductPreview />
-
-            <div className="visual-label visual-label-right">
-              <span>YOUR NEXT MOVE</span>
-              <strong>Opportunities and growth</strong>
-            </div>
-          </div>
-        </div>
-
-        <div className="hero-bottom">
-          <span>CAREER DEVELOPMENT</span>
-          <span>JOB MATCHING</span>
-          <span>AI-POWERED INSIGHTS</span>
-          <span>RECRUITMENT</span>
-        </div>
-      </section>
-
-      {/* Thesis */}
-      <section className="thesis" id="platform">
-        <p>
-          Finding the right opportunity starts with understanding what you bring
-          to the table.
-        </p>
-      </section>
-
-      {/* Product dissection */}
-      <section className="platform-section">
-        <div className="section-heading">
-          <span className="section-index">THE PLATFORM</span>
-          <h2>
-            More than a résumé.
+      {/* HERO */}
+      <section className="rs-hero">
+        <h1 className="rs-h1" aria-label="See where your skills fit">
+          <span aria-hidden="true">
+            <Letters text="See where" />
             <br />
-            <span>A career system.</span>
-          </h2>
+            <Letters text="your skills" />{" "}
+            <span className="rs-grad">
+              <Letters text="fit" />
+            </span>
+          </span>
+        </h1>
+        <p className="rs-sub rs-in">
+          Compare your experience with the roles you want, understand the gaps,
+          and plan your next steps, all from one career profile.
+        </p>
+        <div className="rs-hero-cta rs-in">
+          <button
+            type="button"
+            className="rs-btn solid big rs-mag"
+            onClick={go}
+          >
+            {ctaLabel}
+          </button>
+          <a
+            className="rs-btn ghost big rs-mag"
+            href="#try"
+            onClick={jump("try")}
+          >
+            Try the match
+          </a>
         </div>
 
-        <div className="platform-layout">
-          <div className="platform-sticky">
-            <ProductPreview />
-            <p className="sticky-caption">
-              Your experience, opportunities and progress in one place.
-            </p>
+        <div className="rs-stage rs-in">
+          <div className="rs-persp">
+            <div className="rs-tilt rs-hcard">
+              <div className="rs-hcard-top">
+                <div>
+                  <strong>Frontend Developer</strong>
+                  <span>Sample result</span>
+                </div>
+                <em>Strong match</em>
+              </div>
+              <div className="rs-hcard-body">
+                <Gauge
+                  value={82}
+                  size={150}
+                  stroke={12}
+                  gid="g-hero"
+                  delay={900}
+                />
+                <div className="rs-hcard-skills">
+                  <span className="rs-tag ok">React</span>
+                  <span className="rs-tag ok">Vite</span>
+                  <span className="rs-tag ok">TypeScript</span>
+                  <span className="rs-tag ok">Testing</span>
+                  <span className="rs-tag no">GraphQL</span>
+                </div>
+              </div>
+            </div>
           </div>
-
-          <div className="platform-chapters">
-            {FEATURES.map((feature) => (
-              <article className="chapter" key={feature.number}>
-                <span className="chapter-number">{feature.number}</span>
-                <div className="chapter-line" />
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-              </article>
-            ))}
-          </div>
+          <span className="rs-dchip c1">React</span>
+          <span className="rs-dchip c2">SQL</span>
+          <span className="rs-dchip c3">TypeScript</span>
+          <span className="rs-dchip c4">Python</span>
+          <span className="rs-dchip c5">Docker</span>
+          <span className="rs-dchip c6">Testing</span>
+          <p className="rs-hint">
+            Drag the skills. Move your pointer over the card.
+          </p>
         </div>
       </section>
 
-      {/* Full-width product showcase */}
-      <section className="showcase">
-        <div className="showcase-inner">
-          <div className="showcase-copy">
-            <span>UNDERSTAND YOUR POTENTIAL</span>
-            <h2>
-              Know what you bring.
-              <br />
-              Know what comes next.
-            </h2>
-          </div>
-
-          <div className="showcase-skills">
-            <span>YOUR SKILLS</span>
-            <div className="showcase-skill-row">
-              <strong>React</strong>
-              <span>Frontend development</span>
-            </div>
-            <div className="showcase-skill-row">
-              <strong>Python</strong>
-              <span>Programming</span>
-            </div>
-            <div className="showcase-skill-row">
-              <strong>TypeScript</strong>
-              <span>Application development</span>
-            </div>
-            <div className="showcase-skill-row">
-              <strong>Testing</strong>
-              <span>Further development</span>
-            </div>
-          </div>
+      {/* TICKER */}
+      <section className="rs-marquee" aria-hidden="true">
+        <div className="rs-mq-track">
+          {[...MARQUEE, ...MARQUEE].map((s, i) => (
+            <span key={i}>{s}</span>
+          ))}
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="process-section" id="process">
-        <div className="process-heading">
-          <div>
-            <span className="section-index">YOUR JOURNEY</span>
-            <h2>
-              From profile
-              <br />
-              to possibility.
-            </h2>
-          </div>
+      {/* PLAYGROUND */}
+      <section id="try" className="rs-sec rs-try rs-reveal">
+        <div className="rs-sec-head">
+          <h2>Try the match</h2>
           <p>
-            A straightforward process that connects your experience with
-            opportunities and helps you take the next step.
+            Pick a role, then tap the skills you have. Your score updates as you
+            go.
           </p>
         </div>
 
-        <div className="process-list">
-          {STEPS.map(([title, description], index) => (
-            <article className="process-step" key={title}>
-              <span className="process-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-              <span className="process-mark">+</span>
+        <div className="rs-jobs" role="tablist" aria-label="Role">
+          {Object.keys(JOBS).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={job === k}
+              className="rs-job"
+              onClick={() => setJob(k)}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+
+        <div className="rs-lab">
+          <div className="rs-lab-left">
+            <h3>Skills on your résumé</h3>
+            <div className="rs-pool">
+              {POOL.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={have.includes(s)}
+                  className={
+                    "rs-skill" +
+                    (have.includes(s) ? " on" : "") +
+                    (need.includes(s) ? " need" : "")
+                  }
+                  onClick={(e) => toggleSkill(s, e)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <p className="rs-legend">
+              <b className="k lime" /> matched <b className="k dash" /> still
+              missing <b className="k vio" /> you have it, this role does not
+              ask
+            </p>
+          </div>
+
+          <div className="rs-lab-right">
+            <div className="rs-gauge-lab">
+              <Gauge value={score} size={200} stroke={16} gid="g-lab" />
+            </div>
+            <div className="rs-result">
+              <div className="rs-verdict">{verdict}</div>
+              <h3>Matched</h3>
+              <div className="rs-tags">
+                {matched.length ? (
+                  matched.map((s) => (
+                    <span key={s} className="rs-tag ok">
+                      {s}
+                    </span>
+                  ))
+                ) : (
+                  <span className="rs-none">Nothing yet. Tap a skill.</span>
+                )}
+              </div>
+              <h3>Missing</h3>
+              <div className="rs-tags">
+                {missing.length ? (
+                  missing.map((s) => (
+                    <span key={s} className="rs-tag no">
+                      {s}
+                    </span>
+                  ))
+                ) : (
+                  <span className="rs-none">Nothing missing.</span>
+                )}
+              </div>
+              <h3>Roadmap (sample)</h3>
+              <ul className="rs-road">
+                {missing.length ? (
+                  missing
+                    .slice(0, 3)
+                    .map((s) => (
+                      <li key={s}>Build one small project that uses {s}</li>
+                    ))
+                ) : (
+                  <li>You cover every skill this role asks for. Apply now.</li>
+                )}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BENTO */}
+      <section id="features" className="rs-sec rs-reveal">
+        <div className="rs-sec-head">
+          <h2>Everything in one place</h2>
+        </div>
+        <div className="rs-bento">
+          {FEATURES.map((f) => (
+            <article key={f.id} className={"rs-tile " + f.cls} data-rv>
+              <Motif id={f.id} />
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
             </article>
           ))}
         </div>
       </section>
 
-      {/* Capabilities */}
-      <section className="capabilities-section" id="capabilities">
-        <div className="capabilities-heading">
-          <span className="section-index">WHAT YOU CAN DO</span>
-          <h2>Everything connected.</h2>
-          <p>
-            From the first résumé upload to the final hiring decision, every
-            part of the process has a place.
-          </p>
+      {/* STEPS */}
+      <section className="rs-sec rs-steps">
+        <div className="rs-sec-head">
+          <h2>How it works</h2>
         </div>
-
-        <div className="capabilities-table">
-          {CAPABILITIES.map(([name, description]) => (
-            <div className="capability-row" key={name}>
-              <span>{name}</span>
-              <strong>{description}</strong>
+        <div className="rs-steps-list">
+          <div className="rs-track">
+            <div className="rs-track-fill" />
+          </div>
+          {STEPS.map(([t, d]) => (
+            <div className="rs-step" key={t} data-on="false">
+              <span className="rs-dot" />
+              <div>
+                <h3>{t}</h3>
+                <p>{d}</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Product philosophy */}
-      <section className="statement-section">
-        <span className="statement-mark">“</span>
-        <blockquote>
-          The right career move begins when you understand where you stand and
-          know where you want to go.
-        </blockquote>
-        <p>THE ROLESYNC APPROACH</p>
-      </section>
-
-      {/* Final conversion */}
-      <section className="conversion-section">
-        <div>
-          <span className="section-index">YOUR NEXT CHAPTER</span>
-          <h2>
-            Make your next move
-            <br />
-            <span>count.</span>
-          </h2>
-          <p>
-            Build your profile, discover opportunities and take control of your
-            career direction.
-          </p>
+      {/* ROLES */}
+      <section id="roles" className="rs-sec rs-roles rs-reveal">
+        <div className="rs-sec-head">
+          <h2>Built for everyone hiring and applying</h2>
         </div>
-
-        <Link to={dashboard} className="primary-button conversion-button">
-          {user ? "Go to dashboard" : "Get started with RoleSync"}
-          <span className="button-symbol">↗</span>
-        </Link>
+        <div className="rs-tabs" role="tablist">
+          <i className="rs-ind" />
+          {Object.keys(ROLES).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              className="rs-tab"
+              onClick={() => setTab(k)}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+        <div className="rs-panel">
+          <h3 className="rs-panel-in rs-grad">{tab}</h3>
+          <p className="rs-panel-in rs-lead">{R.lead}</p>
+          <ul className="rs-panel-in-list">
+            {R.points.map((p) => (
+              <li className="rs-panel-in" key={p}>
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      {/* Footer */}
-      <footer className="home-footer">
-        <div className="footer-top">
-          <Link to="/" className="home-brand footer-brand">
-            <span className="brand-symbol">R</span>
-            <span>
-              RoleSync<span className="brand-period">.</span>
+      {/* CTA */}
+      <section className="rs-sec rs-cta rs-reveal">
+        <h2>Find where you fit.</h2>
+        <button type="button" className="rs-btn solid big rs-mag" onClick={go}>
+          {ctaLabel}
+        </button>
+      </section>
+
+      <footer className="rs-end">
+        <div className="rs-endmark" aria-hidden="true">
+          {"RoleSync".split("").map((c, i) => (
+            <span key={i} onPointerEnter={(e) => bounce(e.currentTarget)}>
+              {c}
             </span>
-          </Link>
-          <span>Connecting skills with opportunities.</span>
+          ))}
         </div>
-
-        <div className="footer-bottom">
-          <span>
-            © {new Date().getFullYear()} RoleSync. All rights reserved.
-          </span>
-          <span>Web Engineering & AI Final Project</span>
-        </div>
+        <small>
+          © {new Date().getFullYear()} RoleSync. Web Engineering and AI final
+          project.
+        </small>
       </footer>
-    </main>
+    </div>
   );
 }

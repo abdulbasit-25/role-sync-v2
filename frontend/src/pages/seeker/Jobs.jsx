@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../../api.js";
 import { Alert, MatchResult, Skills } from "../../components/ui.jsx";
 
@@ -8,8 +9,16 @@ export default function Jobs() {
   const [results, setResults] = useState({});
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  const load = () => api(`/jobs?q=${encodeURIComponent(q)}`).then(setJobs).catch((e) => setErr(e.message));
+  const load = () => {
+    setErr("");
+    setLoading(true);
+    return api(`/jobs?q=${encodeURIComponent(q)}`)
+      .then(setJobs)
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
+  };
   useEffect(() => { load(); }, []);
 
   const check = async (id) => {
@@ -31,7 +40,12 @@ export default function Jobs() {
         <button type="submit">Search</button>
       </form>
       <Alert>{err}</Alert><Alert kind="ok">{msg}</Alert>
-      {!jobs.length && <p className="muted">No open jobs found.</p>}
+      {!loading && !err && !jobs.length && (
+        <div className="card">
+          <p className="muted">No RoleSync postings found. Jooble listings are under Discover.</p>
+          <Link className="btn" to="/seeker/discover">Search Jooble jobs</Link>
+        </div>
+      )}
       {jobs.map((j) => (
         <div className="card" key={j.id}>
           <div className="row between">

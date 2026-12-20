@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "animejs": "^5.1.0",
+    "lucide-react": "^1.94.0"
+  }
+}

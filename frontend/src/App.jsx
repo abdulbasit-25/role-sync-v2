@@ -12,6 +12,7 @@ import Analyzer from "./pages/seeker/Analyzer.jsx";
 import PostJob from "./pages/recruiter/PostJob.jsx";
 import MyJobs from "./pages/recruiter/MyJobs.jsx";
 import Overview from "./pages/admin/Overview.jsx";
+import ModelLab from "./pages/admin/ModelLab.jsx";
 import Users from "./pages/admin/Users.jsx";
 import AdminJobs from "./pages/admin/Jobs.jsx";
 
@@ -48,6 +49,7 @@ export default function App() {
       </Route>
       <Route path="/admin" element={<Guard role="admin" />}>
         <Route index element={<Overview />} />
+        <Route path="model" element={<ModelLab />} />
         <Route path="users" element={<Users />} />
         <Route path="jobs" element={<AdminJobs />} />
       </Route>

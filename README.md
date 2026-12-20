@@ -31,4 +31,4 @@ npm run dev
 
 - **Job seeker**: profile + résumé (PDF/TXT/paste), browse jobs, apply, local-model match score, Jooble discovery, Groq roadmap.
 - **Recruiter**: post jobs, close/reopen/delete, see applicants ranked by match score, set application status.
-- **Admin** (seeded from .env): stats, set user status (active / suspended / banned), see/suspend/delete any job, view its applicants.
+- **Admin** (seeded from .env): stats, set user status (active / suspended / banned), see/suspend/delete any job, view its applicants, and inspect/test the trained match model in Model lab.

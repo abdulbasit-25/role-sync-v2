@@ -31,7 +31,7 @@ button.ghost { background:#eef0ff; color:var(--brand); } button.danger { backgro
 .match { margin-top:10px; padding:12px; background:#fafbff; border:1px solid var(--line); border-radius:10px; }
 .match p { margin:6px 0 0; } .score { font-size:1.5rem; } .score.green { color:var(--green); } .score.amber { color:var(--amber); } .score.red { color:var(--red); }
 .bar { height:8px; background:#e5e7ef; border-radius:99px; overflow:hidden; margin-top:6px; }
-.fill { height:100%; } .fill.green { background:var(--green); } .fill.amber { background:var(--amber); } .fill.red { background:var(--red); }
+.fill { height:100%; } .fill.green { background:var(--green); } .fill.amber { background:var(--amber); } .fill.red { background:var(--red); } .fill.blue { background:var(--blue); }
 .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px,1fr)); gap:14px; }
 .stat .num { font-size:2rem; font-weight:800; color:var(--brand); }
 table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:10px; border-bottom:1px solid var(--line); font-size:.92rem; }

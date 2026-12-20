@@ -5,7 +5,7 @@ const NAV = {
   job_seeker: [["/seeker/profile", "Profile"], ["/seeker/jobs", "Jobs"], ["/seeker/discover", "Discover"],
     ["/seeker/applications", "Applications"], ["/seeker/analyzer", "AI Analyzer"]],
   recruiter: [["/recruiter/post", "Post a job"], ["/recruiter/jobs", "My jobs"]],
-  admin: [["/admin", "Overview"], ["/admin/users", "Users"], ["/admin/jobs", "Jobs"]],
+  admin: [["/admin", "Overview"], ["/admin/model", "Model lab"], ["/admin/users", "Users"], ["/admin/jobs", "Jobs"]],
 };
 
 export default function Layout() {
