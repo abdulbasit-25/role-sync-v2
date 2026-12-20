@@ -15,10 +15,12 @@ const NAV = {
   recruiter: [
     ["/recruiter/post", "Post a job", "plus-circle"],
     ["/recruiter/jobs", "My jobs", "briefcase-business"],
+    ["/recruiter/analyzer", "AI Analyzer", "sparkles"],
   ],
   admin: [
     ["/admin", "Overview", "layout-dashboard"],
     ["/admin/model", "Model lab", "brain-circuit"],
+    ["/admin/analyzer", "AI Analyzer", "sparkles"],
     ["/admin/users", "Users", "users"],
     ["/admin/jobs", "Jobs", "briefcase-business"],
   ],
@@ -32,8 +34,10 @@ const TITLES = {
   "/seeker/analyzer": "AI Resume Analyzer",
   "/recruiter/post": "Post a Job",
   "/recruiter/jobs": "My Jobs",
+  "/recruiter/analyzer": "Application Analyzer",
   "/admin": "Dashboard Overview",
   "/admin/model": "AI Model Lab",
+  "/admin/analyzer": "Application Analyzer",
   "/admin/users": "User Management",
   "/admin/jobs": "Job Management",
 };
