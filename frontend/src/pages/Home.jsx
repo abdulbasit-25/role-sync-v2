@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   animate,
   stagger,
@@ -14,6 +14,7 @@ import {
 import { homeFor, useAuth } from "../auth.jsx";
 import { Button } from "../components/Buttons.jsx";
 import Scene3D from "./Scene3D.jsx";
+import Archer, { Rings } from "./Archer.jsx";
 import "./home.css";
 
 /* ---------- data ---------- */
@@ -50,6 +51,7 @@ const JOBS = {
   ],
 };
 const POOL = [...new Set(Object.values(JOBS).flat())].sort();
+const START = ["React", "CSS", "Git"];
 
 const FEATURES = [
   {
@@ -121,6 +123,25 @@ const ROLES = {
   },
 };
 
+const FAQ = [
+  [
+    "What can I upload?",
+    "A PDF or TXT résumé. RoleSync reads it and shows which skills it finds.",
+  ],
+  [
+    "How is the match calculated?",
+    "The demo on this page counts how many required skills you have. In the app, a local AI model scores your fit and lists matched and missing skills.",
+  ],
+  [
+    "Can recruiters use it too?",
+    "Yes. Recruiters post jobs and review candidates ranked by how well they match.",
+  ],
+  [
+    "Do I need an account to try it?",
+    "No. The playground on this page works without one. You need an account to save a profile and apply.",
+  ],
+];
+
 const MARQUEE = [
   "React",
   "SQL",
@@ -135,12 +156,23 @@ const MARQUEE = [
   "MongoDB",
   "Accessibility",
 ];
+const WORDS = [
+  "Frontend developers",
+  "Data analysts",
+  "Backend developers",
+  "Recruiters",
+  "Job seekers",
+];
 const BURST = ["#8a63ff", "#ff4f9a", "#ffb84d", "#c8ff3d", "#3de8ff"];
 
 /* ---------- small helpers ---------- */
 const reduced = () =>
   typeof matchMedia !== "undefined" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* talk to the 3D scene without coupling the two components */
+const tell = (name, detail) =>
+  window.dispatchEvent(new CustomEvent(name, { detail }));
 
 /* arrow-key navigation for a tab list (roving tabindex) */
 function tabKeys(keys, current, select) {
@@ -316,6 +348,127 @@ function Motif({ id }) {
   );
 }
 
+/* hero line that cycles through who the product is for */
+function RotatingWord() {
+  const [i, setI] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => (n + 1) % WORDS.length), 2600);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (ref.current && !reduced())
+      animate(ref.current, {
+        opacity: [0, 1],
+        y: [16, 0],
+        duration: 700,
+        ease: "outExpo",
+      });
+  }, [i]);
+  return (
+    <p className="rs-roleline rs-in">
+      Made for{" "}
+      <span ref={ref} className="rs-rot">
+        {WORDS[i]}
+      </span>
+    </p>
+  );
+}
+
+/* number that counts up when it scrolls into view */
+function Stat({ to, label, suffix = "" }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (reduced()) {
+      el.textContent = to + suffix;
+      return undefined;
+    }
+    const o = { v: 0 };
+    let anim;
+    const io = new IntersectionObserver(
+      ([en]) => {
+        if (!en.isIntersecting) return;
+        io.disconnect();
+        anim = animate(o, {
+          v: to,
+          duration: 1600,
+          ease: "outExpo",
+          onUpdate: () => {
+            el.textContent = Math.round(o.v) + suffix;
+          },
+        });
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      anim?.pause();
+    };
+  }, [to, suffix]);
+  return (
+    <div className="rs-stat" data-rv>
+      <b ref={ref}>0{suffix}</b>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+/* floating back-to-top button with a scroll-progress ring */
+function ToTop() {
+  const [show, setShow] = useState(false);
+  const arc = useRef(null);
+  const C = 2 * Math.PI * 18;
+  useEffect(() => {
+    const on = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const p = max > 0 ? Math.min(scrollY / max, 1) : 0;
+      setShow(scrollY > 600);
+      if (arc.current) arc.current.style.strokeDashoffset = C * (1 - p);
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, [C]);
+  return (
+    <button
+      type="button"
+      className={"rs-top" + (show ? " show" : "")}
+      aria-label="Back to top"
+      tabIndex={show ? 0 : -1}
+      onClick={() =>
+        scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" })
+      }
+    >
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <circle
+          className="bg"
+          cx="22"
+          cy="22"
+          r="18"
+          fill="none"
+          strokeWidth="3"
+        />
+        <circle
+          ref={arc}
+          cx="22"
+          cy="22"
+          r="18"
+          fill="none"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={C}
+          strokeDashoffset={C}
+          transform="rotate(-90 22 22)"
+        />
+      </svg>
+      <span aria-hidden="true">↑</span>
+    </button>
+  );
+}
+
 /* ---------- page ---------- */
 export default function Home() {
   const { user } = useAuth();
@@ -323,9 +476,11 @@ export default function Home() {
   const root = useRef(null);
   const confetti = useRef(null);
   const [job, setJob] = useState("Frontend Developer");
-  const [have, setHave] = useState(["React", "CSS", "Git"]);
+  const [have, setHave] = useState(START);
   const [tab, setTab] = useState("Job seekers");
+  const [copied, setCopied] = useState(false);
   const firstTab = useRef(true);
+  const copyTimer = useRef(0);
 
   const need = JOBS[job];
   const matched = need.filter((s) => have.includes(s));
@@ -344,6 +499,7 @@ export default function Home() {
   const ctaLabel = user ? "Go to my dashboard" : "Create account";
 
   const burst = (x, y) => {
+    tell("rs:burst", { x, y }); // the 3D scene sends a shockwave too
     const layer = confetti.current;
     if (!layer || reduced()) return;
     const els = [];
@@ -386,16 +542,37 @@ export default function Home() {
     setHave((h) => (h.includes(s) ? h.filter((x) => x !== s) : [...h, s]));
     if (!reduced())
       animate(e.currentTarget, {
-      scale: [
-        { to: 1.22, duration: 120 },
-        { to: 1, duration: 500, ease: "outElastic(1, .5)" },
-      ],
-    });
+        scale: [
+          { to: 1.22, duration: 120 },
+          { to: 1, duration: 500, ease: "outElastic(1, .5)" },
+        ],
+      });
   };
 
   const addNeeded = () => setHave((h) => [...new Set([...h, ...need])]);
-  const resetSkills = () => setHave(["React", "CSS", "Git"]);
+  const resetSkills = () => setHave(START);
   const clearSkills = () => setHave([]);
+  const shuffle = () => {
+    const n = 3 + Math.floor(Math.random() * 4);
+    setHave([...POOL].sort(() => Math.random() - 0.5).slice(0, n));
+  };
+  const copySummary = async () => {
+    const text = `${job}: ${score}% match (${verdict})\nMatched: ${matched.join(", ") || "none"}\nMissing: ${missing.join(", ") || "none"}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  };
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  /* the 3D scene glows brighter as the match improves */
+  useEffect(() => {
+    tell("rs:score", { score });
+  }, [score]);
 
   /* 100 percent match gets a small celebration */
   const wasFull = useRef(false);
@@ -595,9 +772,9 @@ export default function Home() {
       const sio = new IntersectionObserver(
         (entries) =>
           entries.forEach((en) => {
-            const on = en.isIntersecting;
-            en.target.dataset.on = on ? "true" : "false";
-            if (on)
+            const live = en.isIntersecting;
+            en.target.dataset.on = live ? "true" : "false";
+            if (live)
               animate(en.target.querySelector(".rs-dot"), {
                 scale: [
                   { to: 1.7, duration: 200 },
@@ -628,7 +805,7 @@ export default function Home() {
         on(el, "pointerover", (e) =>
           ring.classList.toggle(
             "hot",
-            !!e.target.closest?.("a, button, .rs-dchip"),
+            !!e.target.closest?.("a, button, summary, .rs-dchip"),
           ),
         );
 
@@ -683,37 +860,7 @@ export default function Home() {
       <div className="rs-progress" aria-hidden="true" />
       <div className="rs-cursor" aria-hidden="true" />
       <div className="rs-confetti" ref={confetti} aria-hidden="true" />
-      {/* 
-      <header className="rs-nav">
-        <div className="rs-brand">RoleSync</div>
-        <nav className="rs-links">
-          <a href="#try" onClick={jump("try")}>
-            Try it
-          </a>
-          <a href="#features" onClick={jump("features")}>
-            Features
-          </a>
-          <a href="#roles" onClick={jump("roles")}>
-            Who it is for
-          </a>
-        </nav>
-        <div className="rs-nav-act">
-          {user ? (
-            <Link className="rs-btn solid sm" to={homeFor(user.role)}>
-              Dashboard
-            </Link>
-          ) : (
-            <>
-              <Link className="rs-btn ghost sm" to="/login">
-                Login
-              </Link>
-              <Link className="rs-btn solid sm" to="/register">
-                Register
-              </Link>
-            </>
-          )}
-        </div>
-      </header> */}
+      <ToTop />
 
       {/* HERO */}
       <section className="rs-hero">
@@ -733,6 +880,7 @@ export default function Home() {
           Compare your experience with the roles you want, understand the gaps,
           and plan your next steps, all from one career profile.
         </p>
+        <RotatingWord />
         <div className="rs-hero-cta rs-in">
           <Button size="lg" onClick={go}>
             {ctaLabel}
@@ -749,6 +897,7 @@ export default function Home() {
         </div>
 
         <div className="rs-stage rs-in">
+          <Rings />
           <div className="rs-persp">
             <div className="rs-tilt rs-hcard">
               <div className="rs-hcard-top">
@@ -783,7 +932,8 @@ export default function Home() {
           <span className="rs-dchip c5">Docker</span>
           <span className="rs-dchip c6">Testing</span>
           <p className="rs-hint">
-            Drag the skills. Move your pointer over the card.
+            Drag the skills. Move your pointer over the card. Click or hold the
+            background.
           </p>
         </div>
       </section>
@@ -795,6 +945,14 @@ export default function Home() {
             <span key={i}>{s}</span>
           ))}
         </div>
+      </section>
+
+      {/* STATS */}
+      <section className="rs-sec rs-stats rs-reveal" aria-label="At a glance">
+        <Stat to={3} label="account types" />
+        <Stat to={6} label="core tools" />
+        <Stat to={4} label="steps to apply" />
+        <Stat to={1} label="career profile" />
       </section>
 
       {/* PLAYGROUND */}
@@ -852,6 +1010,9 @@ export default function Home() {
             <div className="rs-tools">
               <button type="button" className="rs-mini" onClick={addNeeded}>
                 Add all needed
+              </button>
+              <button type="button" className="rs-mini" onClick={shuffle}>
+                Shuffle
               </button>
               <button type="button" className="rs-mini" onClick={resetSkills}>
                 Reset
@@ -920,6 +1081,13 @@ export default function Home() {
                   <li>You cover every skill this role asks for. Apply now.</li>
                 )}
               </ul>
+              <button
+                type="button"
+                className="rs-mini rs-copy"
+                onClick={copySummary}
+              >
+                {copied ? "Copied!" : "Copy summary"}
+              </button>
             </div>
           </div>
         </div>
@@ -1002,8 +1170,37 @@ export default function Home() {
         </div>
       </section>
 
+      {/* FAQ */}
+      <section id="faq" className="rs-sec rs-faq rs-reveal">
+        <div className="rs-sec-head">
+          <h2>Questions</h2>
+        </div>
+        <div className="rs-faq-list">
+          {FAQ.map(([q, a]) => (
+            <details
+              className="rs-q"
+              key={q}
+              data-rv
+              onToggle={(e) => {
+                if (e.currentTarget.open && !reduced())
+                  animate(e.currentTarget.querySelector("p"), {
+                    opacity: [0, 1],
+                    y: [-8, 0],
+                    duration: 450,
+                    ease: "outExpo",
+                  });
+              }}
+            >
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="rs-sec rs-cta rs-reveal">
+        <Rings variant="cta" />
         <h2>Find where you fit.</h2>
         <Button size="lg" onClick={go}>
           {ctaLabel}
@@ -1018,10 +1215,13 @@ export default function Home() {
             </span>
           ))}
         </div>
-        <small>
-          © {new Date().getFullYear()} RoleSync. Web Engineering and AI final
-          project.
-        </small>
+        <div className="rs-end-row">
+          <small>
+            © {new Date().getFullYear()} RoleSync. Web Engineering and AI final
+            project.
+          </small>
+          <Archer />
+        </div>
       </footer>
     </div>
   );
