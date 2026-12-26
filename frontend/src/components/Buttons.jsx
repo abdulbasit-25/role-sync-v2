@@ -651,7 +651,7 @@ export default function ButtonShowcase() {
         </Button>
         <Button iconOnly pill aria-label="Add">
           +
-        </Button>
+        </Button>{" "}
         <Button iconOnly variant="soft" aria-label="Favorite">
           ♡
         </Button>
