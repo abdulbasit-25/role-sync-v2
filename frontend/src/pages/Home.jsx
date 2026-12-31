@@ -53,6 +53,22 @@ const JOBS = {
 const POOL = [...new Set(Object.values(JOBS).flat())].sort();
 const START = ["React", "CSS", "Git"];
 
+const verdictFor = (n) =>
+  n === 100
+    ? "Full match"
+    : n >= 70
+      ? "Strong match"
+      : n >= 40
+        ? "Getting there"
+        : "Early stage";
+
+/* the hero card uses the same scoring as the playground, so the two agree */
+const SAMPLE_JOB = "Frontend Developer";
+const SAMPLE_HAVE = JOBS[SAMPLE_JOB].slice(0, 6);
+const SAMPLE_SCORE = Math.round(
+  (SAMPLE_HAVE.length / JOBS[SAMPLE_JOB].length) * 100,
+);
+
 const FEATURES = [
   {
     id: "resume",
@@ -353,6 +369,7 @@ function RotatingWord() {
   const [i, setI] = useState(0);
   const ref = useRef(null);
   useEffect(() => {
+    if (reduced()) return undefined;
     const id = setInterval(() => setI((n) => (n + 1) % WORDS.length), 2600);
     return () => clearInterval(id);
   }, []);
@@ -367,52 +384,16 @@ function RotatingWord() {
   }, [i]);
   return (
     <p className="rs-roleline rs-in">
-      Made for{" "}
-      <span ref={ref} className="rs-rot">
-        {WORDS[i]}
+      <span className="rs-sr">
+        Made for job seekers, developers, analysts and recruiters.
+      </span>
+      <span aria-hidden="true">
+        Made for{" "}
+        <span ref={ref} className="rs-rot">
+          {WORDS[i]}
+        </span>
       </span>
     </p>
-  );
-}
-
-/* number that counts up when it scrolls into view */
-function Stat({ to, label, suffix = "" }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    if (reduced()) {
-      el.textContent = to + suffix;
-      return undefined;
-    }
-    const o = { v: 0 };
-    let anim;
-    const io = new IntersectionObserver(
-      ([en]) => {
-        if (!en.isIntersecting) return;
-        io.disconnect();
-        anim = animate(o, {
-          v: to,
-          duration: 1600,
-          ease: "outExpo",
-          onUpdate: () => {
-            el.textContent = Math.round(o.v) + suffix;
-          },
-        });
-      },
-      { threshold: 0.5 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      anim?.pause();
-    };
-  }, [to, suffix]);
-  return (
-    <div className="rs-stat" data-rv>
-      <b ref={ref}>0{suffix}</b>
-      <span>{label}</span>
-    </div>
   );
 }
 
@@ -486,14 +467,8 @@ export default function Home() {
   const matched = need.filter((s) => have.includes(s));
   const missing = need.filter((s) => !have.includes(s));
   const score = Math.round((matched.length / need.length) * 100);
-  const verdict =
-    score === 100
-      ? "Full match"
-      : score >= 70
-        ? "Strong match"
-        : score >= 40
-          ? "Getting there"
-          : "Early stage";
+  const verdict = verdictFor(score);
+  const others = POOL.filter((s) => !need.includes(s));
 
   const ctaTo = user ? homeFor(user.role) : "/register";
   const ctaLabel = user ? "Go to my dashboard" : "Create account";
@@ -535,7 +510,7 @@ export default function Home() {
       }
     }
     if (x || y) burst(x, y);
-    setTimeout(() => navigate(ctaTo), reduced() ? 0 : 520);
+    setTimeout(() => navigate(ctaTo), reduced() ? 0 : 200);
   };
 
   const toggleSkill = (s, e) => {
@@ -588,7 +563,7 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [score]);
 
-  /* list items slide in whenever the result changes */
+  /* list items slide in when the role changes, not on every skill tap */
   useEffect(() => {
     const els = root.current?.querySelectorAll(
       ".rs-result li, .rs-result .rs-tag",
@@ -601,7 +576,7 @@ export default function Home() {
         duration: 600,
         ease: "outExpo",
       });
-  }, [job, have]);
+  }, [job]);
 
   /* tabs: slide the indicator and swap the panel */
   useEffect(() => {
@@ -789,26 +764,6 @@ export default function Home() {
 
       /* pointer-only touches */
       if (fine) {
-        const cur = createAnimatable(".rs-cursor", {
-          x: 380,
-          y: 380,
-          ease: "out(3)",
-        });
-        const ring = el.querySelector(".rs-cursor");
-        on(window, "pointermove", (e) => {
-          ring.classList.add("live");
-          cur.x(e.clientX);
-          cur.y(e.clientY);
-          el.style.setProperty("--mx", e.clientX + "px");
-          el.style.setProperty("--my", e.clientY + "px");
-        });
-        on(el, "pointerover", (e) =>
-          ring.classList.toggle(
-            "hot",
-            !!e.target.closest?.("a, button, summary, .rs-dchip"),
-          ),
-        );
-
         el.querySelectorAll(".rs-mag").forEach((b) => {
           const m = createAnimatable(b, { x: 500, y: 500, ease: "out(3)" });
           on(b, "pointermove", (e) => {
@@ -858,42 +813,45 @@ export default function Home() {
       <Scene3D />
       <div className="rs-spot" aria-hidden="true" />
       <div className="rs-progress" aria-hidden="true" />
-      <div className="rs-cursor" aria-hidden="true" />
       <div className="rs-confetti" ref={confetti} aria-hidden="true" />
       <ToTop />
 
       {/* HERO */}
       <section className="rs-hero">
-        <h1 className="rs-h1" aria-label="See where your skills fit">
-          <span aria-hidden="true">
-            <Letters text="See where" />
-            <br />
-            <span className="rs-headline-line">
-              <Letters text="your skills" />{" "}
+        <div className="rs-hero-copy">
+          <h1 className="rs-h1" aria-label="See where your skills fit">
+            <span aria-hidden="true">
+              <Letters text="See where" />
+              <br />
+              <Letters text="your skills" />
+              <br />
               <span className="rs-grad">
                 <Letters text="fit" />
               </span>
             </span>
-          </span>
-        </h1>
-        <p className="rs-sub rs-in">
-          Compare your experience with the roles you want, understand the gaps,
-          and plan your next steps, all from one career profile.
-        </p>
-        <RotatingWord />
-        <div className="rs-hero-cta rs-in">
-          <Button size="lg" onClick={go}>
-            {ctaLabel}
-          </Button>
-          <Button
-            as="a"
-            variant="outline"
-            size="lg"
-            href="#try"
-            onClick={jump("try")}
-          >
-            Try the match
-          </Button>
+          </h1>
+          <p className="rs-sub rs-in">
+            Compare your experience with the roles you want, understand the
+            gaps, and plan your next steps, all from one career profile.
+          </p>
+          <RotatingWord />
+          <div className="rs-hero-cta rs-in">
+            <Button size="lg" onClick={go}>
+              {ctaLabel}
+            </Button>
+            <Button
+              as="a"
+              variant="outline"
+              size="lg"
+              href="#try"
+              onClick={jump("try")}
+            >
+              Try the match
+            </Button>
+          </div>
+          <p className="rs-note rs-in">
+            The match demo works without an account.
+          </p>
         </div>
 
         <div className="rs-stage rs-in">
@@ -902,39 +860,38 @@ export default function Home() {
             <div className="rs-tilt rs-hcard">
               <div className="rs-hcard-top">
                 <div>
-                  <strong>Frontend Developer</strong>
+                  <strong>{SAMPLE_JOB}</strong>
                   <span>Sample result</span>
                 </div>
-                <em>Strong match</em>
+                <em>{verdictFor(SAMPLE_SCORE)}</em>
               </div>
               <div className="rs-hcard-body">
                 <Gauge
-                  value={82}
+                  value={SAMPLE_SCORE}
                   size={150}
                   stroke={12}
                   gid="g-hero"
                   delay={900}
                 />
                 <div className="rs-hcard-skills">
-                  <span className="rs-tag ok">React</span>
-                  <span className="rs-tag ok">Vite</span>
-                  <span className="rs-tag ok">TypeScript</span>
-                  <span className="rs-tag ok">Testing</span>
-                  <span className="rs-tag no">GraphQL</span>
+                  {JOBS[SAMPLE_JOB].map((k) => (
+                    <span
+                      key={k}
+                      className={
+                        "rs-tag " + (SAMPLE_HAVE.includes(k) ? "ok" : "no")
+                      }
+                    >
+                      {k}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
-          <span className="rs-dchip c1">React</span>
-          <span className="rs-dchip c2">SQL</span>
-          <span className="rs-dchip c3">TypeScript</span>
-          <span className="rs-dchip c4">Python</span>
-          <span className="rs-dchip c5">Docker</span>
-          <span className="rs-dchip c6">Testing</span>
-          <p className="rs-hint">
-            Drag the skills. Move your pointer over the card. Click or hold the
-            background.
-          </p>
+          <span className="rs-dchip c1">SQL</span>
+          <span className="rs-dchip c2">Python</span>
+          <span className="rs-dchip c3">Docker</span>
+          <span className="rs-dchip c4">Node.js</span>
         </div>
       </section>
 
@@ -945,14 +902,6 @@ export default function Home() {
             <span key={i}>{s}</span>
           ))}
         </div>
-      </section>
-
-      {/* STATS */}
-      <section className="rs-sec rs-stats rs-reveal" aria-label="At a glance">
-        <Stat to={3} label="account types" />
-        <Stat to={6} label="core tools" />
-        <Stat to={4} label="steps to apply" />
-        <Stat to={1} label="career profile" />
       </section>
 
       {/* PLAYGROUND */}
@@ -978,6 +927,7 @@ export default function Home() {
               role="tab"
               aria-selected={job === k}
               aria-controls="rs-lab"
+              id={"rs-job-" + k.split(" ")[0]}
               tabIndex={job === k ? 0 : -1}
               className="rs-job"
               onClick={() => setJob(k)}
@@ -987,26 +937,47 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="rs-lab" id="rs-lab" role="tabpanel">
+        <div
+          className="rs-lab"
+          id="rs-lab"
+          role="tabpanel"
+          aria-labelledby={"rs-job-" + job.split(" ")[0]}
+        >
           <div className="rs-lab-left">
-            <h3>Skills on your résumé</h3>
-            <div className="rs-pool">
-              {POOL.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={have.includes(s)}
-                  className={
-                    "rs-skill" +
-                    (have.includes(s) ? " on" : "") +
-                    (need.includes(s) ? " need" : "")
-                  }
-                  onClick={(e) => toggleSkill(s, e)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            {[
+              ["This role asks for", need],
+              ["Other skills", others],
+            ].map(([title, list]) => (
+              <div
+                className="rs-group"
+                key={title}
+                role="group"
+                aria-label={title}
+              >
+                <h3>{title}</h3>
+                <div className="rs-pool">
+                  {list.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={have.includes(s)}
+                      className={
+                        "rs-skill" +
+                        (have.includes(s) ? " on" : "") +
+                        (need.includes(s) ? " need" : "")
+                      }
+                      onClick={(e) => toggleSkill(s, e)}
+                    >
+                      <span aria-hidden="true">
+                        {have.includes(s) ? "✓" : "+"}
+                      </span>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <p className="rs-hintline">Tap a skill to add or remove it.</p>
             <div className="rs-tools">
               <button type="button" className="rs-mini" onClick={addNeeded}>
                 Add all needed
@@ -1025,15 +996,13 @@ export default function Home() {
               >
                 Clear
               </button>
-              <span className="rs-count">
-                {matched.length} of {need.length} required skills
-              </span>
             </div>
-            <p className="rs-legend">
-              <b className="k lime" /> matched <b className="k dash" /> still
-              missing <b className="k vio" /> you have it, this role does not
-              ask
-            </p>
+          </div>
+
+          <div className="rs-bar" aria-hidden="true">
+            <b>{score}%</b>
+            <span>{verdict}</span>
+            <i style={{ "--w": score + "%" }} />
           </div>
 
           <div className="rs-lab-right">
@@ -1043,6 +1012,10 @@ export default function Home() {
             <div className="rs-result">
               <div className="rs-verdict" role="status" aria-live="polite">
                 {verdict}
+                <small>
+                  {" "}
+                  · {matched.length} of {need.length} skills
+                </small>
                 <span className="rs-sr">, {score} percent match</span>
               </div>
               <h3>Matched</h3>
@@ -1061,9 +1034,15 @@ export default function Home() {
               <div className="rs-tags">
                 {missing.length ? (
                   missing.map((s) => (
-                    <span key={s} className="rs-tag no">
-                      {s}
-                    </span>
+                    <button
+                      key={s}
+                      type="button"
+                      className="rs-tag no"
+                      aria-label={"Add " + s}
+                      onClick={() => setHave((h) => [...h, s])}
+                    >
+                      + {s}
+                    </button>
                   ))
                 ) : (
                   <span className="rs-none">Nothing missing.</span>
@@ -1079,6 +1058,11 @@ export default function Home() {
                     ))
                 ) : (
                   <li>You cover every skill this role asks for. Apply now.</li>
+                )}
+                {missing.length > 3 && (
+                  <li className="rs-more">
+                    {missing.length - 3} more to close after these
+                  </li>
                 )}
               </ul>
               <button
@@ -1149,6 +1133,7 @@ export default function Home() {
               role="tab"
               aria-selected={tab === k}
               aria-controls="rs-panel"
+              id={"rs-tab-" + k.split(" ")[0]}
               tabIndex={tab === k ? 0 : -1}
               className="rs-tab"
               onClick={() => setTab(k)}
@@ -1157,7 +1142,12 @@ export default function Home() {
             </button>
           ))}
         </div>
-        <div className="rs-panel" id="rs-panel" role="tabpanel">
+        <div
+          className="rs-panel"
+          id="rs-panel"
+          role="tabpanel"
+          aria-labelledby={"rs-tab-" + tab.split(" ")[0]}
+        >
           <h3 className="rs-panel-in rs-grad">{tab}</h3>
           <p className="rs-panel-in rs-lead">{R.lead}</p>
           <ul className="rs-panel-in-list">

@@ -5,11 +5,12 @@ import { useEffect, useId, useRef, useState } from "react";
 
    <Archer />               "Powered by Archer" badge: logo + portfolio link
    <Archer size="sm" />     smaller badge
-   <Rings />                revolving orbit rings (hero halo)
+   <Rings />                revolving orbit rings (halo behind the hero card)
    <Rings variant="cta" />  calmer version for the closing section
 
    Rings: pointer parallax, twist with page scroll, radar sweep, comet
-          trails and a pulsing core. Pure SVG + CSS, no canvas.
+          trail and a pulsing core. Pure SVG + CSS, no canvas.
+          Sized to its container, and paused while off screen.
    Badge: tilts toward the pointer, light sweep on hover, spinning
           gradient ring, and a monogram if the logo can't load.
    Both respect prefers-reduced-motion.
@@ -29,8 +30,8 @@ const CSS = /* css */ `
 .rs-rings .rs-par.b{transform:translate3d(calc(var(--px,0)*-26px),calc(var(--py,0)*-16px),0)}
 .rs-rings svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 
-.rs-ring{transform-box:fill-box;transform-origin:center;animation:archer-spin 60s linear infinite}
-.rs-ring.slow{animation-duration:140s}
+.rs-ring{transform-box:view-box;transform-origin:50% 50%;animation:archer-spin 60s linear infinite}
+.rs-ring.slow{animation-duration:140s;opacity:.5}
 .rs-ring.mid{animation-duration:48s}
 .rs-ring.fast{animation-duration:26s}
 .rs-ring.rev{animation-duration:80s;animation-direction:reverse}
@@ -47,22 +48,24 @@ const CSS = /* css */ `
 
 /* radar sweep */
 .rs-sweep{position:absolute;inset:11%;border-radius:50%;
-  background:conic-gradient(from 0deg,transparent 0 292deg,rgba(61,232,255,.0) 292deg,rgba(61,232,255,.28) 358deg,rgba(61,232,255,.7) 360deg);
+  background:conic-gradient(from 0deg,transparent 0 292deg,rgba(61,232,255,.0) 292deg,rgba(61,232,255,.16) 358deg,rgba(61,232,255,.45) 360deg);
   -webkit-mask-image:radial-gradient(circle,transparent 58%,#000 59%,#000 69%,transparent 70%);
   mask-image:radial-gradient(circle,transparent 58%,#000 59%,#000 69%,transparent 70%);
   animation:archer-spin 7s linear infinite}
 
 /* tilted orbital disc that appears to circle the card */
 .rs-orbit-tilt{position:absolute;inset:0;transform:rotateX(72deg);opacity:.92}
-.rs-orbit-tilt svg{filter:drop-shadow(0 0 10px rgba(138,99,255,.55))}
 
+.rs-stage .rs-rings{width:min(640px,112%)}
 .rs-stage .rs-persp,.rs-stage .rs-dchip{z-index:2}
 .rs-cta{position:relative}
 .rs-cta .rs-rings.cta{width:min(760px,120vw);z-index:-1;opacity:.55;
   -webkit-mask-image:radial-gradient(circle,#000 45%,transparent 70%);
   mask-image:radial-gradient(circle,#000 45%,transparent 70%)}
 .rs-cta .rs-orbit-tilt,.rs-cta .rs-sweep{display:none}
-@media (max-width:760px){.rs-orbit-tilt{display:none}.rs-sweep{opacity:.6}}
+@media (max-width:760px){.rs-orbit-tilt,.rs-sweep{display:none}.rs-planet{filter:none}}
+/* nothing animates while the rings are off screen */
+.rs-rings.off *{animation-play-state:paused!important}
 
 /* ================= badge ================= */
 .rs-archer{--r:40px;--rx:0deg;--ry:0deg;position:relative;display:inline-flex;align-items:center;gap:12px;
@@ -100,7 +103,7 @@ const CSS = /* css */ `
 .rs-archer-text strong{font-size:1.08rem;letter-spacing:-.01em;
   background:var(--spectrum,linear-gradient(100deg,#8a63ff,#ff4f9a,#ffb84d));
   -webkit-background-clip:text;background-clip:text;color:transparent}
-.rs-archer.sm .rs-archer-text small{font-size:.62rem}
+.rs-archer.sm .rs-archer-text small{font-size:.68rem}
 .rs-archer.sm .rs-archer-text strong{font-size:.95rem}
 .rs-archer-arrow{color:var(--muted,#a8a2c9);transition:transform .3s,color .3s}
 .rs-archer:hover .rs-archer-arrow{color:var(--lime,#c8ff3d);transform:translate(2px,-2px)}
@@ -125,13 +128,6 @@ function injectCss() {
 injectCss();
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i);
-const CARDINALS = [
-  [0, "N"],
-  [90, "E"],
-  [180, "S"],
-  [270, "W"],
-];
-
 /* ---------- revolving rings ---------- */
 export function Rings({ variant = "hero" }) {
   const uid = useId().replace(/:/g, "");
@@ -170,13 +166,24 @@ export function Rings({ variant = "hero" }) {
     };
     const onScroll = () => el.style.setProperty("--sy", scrollY.toFixed(1));
 
-    if (fine) addEventListener("pointermove", onMove, { passive: true });
-    addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => {
+    const stop = () => {
       cancelAnimationFrame(raf);
+      raf = 0;
       removeEventListener("pointermove", onMove);
       removeEventListener("scroll", onScroll);
+    };
+    const io = new IntersectionObserver(([en]) => {
+      el.classList.toggle("off", !en.isIntersecting);
+      stop();
+      if (!en.isIntersecting) return;
+      if (fine) addEventListener("pointermove", onMove, { passive: true });
+      addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      stop();
     };
   }, []);
 
@@ -202,7 +209,7 @@ export function Rings({ variant = "hero" }) {
             </linearGradient>
           </defs>
 
-          {/* outer tick dial with compass marks */}
+          {/* outer tick dial */}
           <g className="rs-ring slow">
             {TICKS.map((i) => (
               <line
@@ -215,20 +222,6 @@ export function Rings({ variant = "hero" }) {
                 strokeWidth={i % 6 === 0 ? 2 : 1}
                 transform={`rotate(${i * 5} 400 400)`}
               />
-            ))}
-            {CARDINALS.map(([deg, label]) => (
-              <text
-                key={label}
-                x="400"
-                y="68"
-                textAnchor="middle"
-                fontSize="15"
-                fontWeight="700"
-                fill="rgba(244,241,255,0.6)"
-                transform={`rotate(${deg} 400 400)`}
-              >
-                {label}
-              </text>
             ))}
           </g>
 
